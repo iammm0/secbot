@@ -42,13 +42,6 @@ export function getStoredTheme(): ThemePreference {
 export function setStoredTheme(theme: ThemePreference) {
   localStorage.setItem(THEME_STORAGE_KEY, theme)
   applyTheme(theme)
-  try {
-    const ch = new BroadcastChannel('secbot-pet')
-    ch.postMessage({ type: 'theme' })
-    ch.close()
-  } catch {
-    /* ignore */
-  }
 }
 
 /** Keep `system` preference in sync with OS appearance changes. */

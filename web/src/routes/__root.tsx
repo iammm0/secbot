@@ -1,7 +1,6 @@
 import { createRootRoute, Outlet, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { BootEnvironment } from '@/components/BootEnvironment'
-import { SecbotPet } from '@/components/SecbotPet'
 import { SettingsDrawer } from '@/components/SettingsDrawer'
 import { SlashResultDialog } from '@/components/SlashResultDialog'
 import { TitleBar } from '@/components/TitleBar'
@@ -52,7 +51,6 @@ function RootLayout() {
       {slashDialog ? (
         <SlashResultDialog title={slashDialog.title} load={slashDialog.load} onClose={() => setSlashDialog(null)} />
       ) : null}
-      <SecbotPet />
     </div>
   )
 }
