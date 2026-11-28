@@ -35,7 +35,13 @@ export function StatusBar({ phase, elapsedMs = 0, busy = false, contextUsage = n
   return (
     <div className="flex h-10 shrink-0 items-center justify-between border-t border-border px-4 text-xs text-text-dim font-mono">
       <div className="flex items-center gap-3">
-        {phase ? <span className="text-secondary">{phase}</span> : <span>ready</span>}
+        {phase === 'paused' ? (
+          <span className="text-warning">已暂停</span>
+        ) : busy ? (
+          <span>进行中</span>
+        ) : (
+          <span>就绪</span>
+        )}
         <span>{execGoLabel}</span>
         {(busy || elapsedMs > 0) && elapsedMs > 0 ? (
           <span className={`tabular-nums ${busy ? 'text-warning' : 'text-text-dim'}`}>

@@ -1,19 +1,23 @@
 import type { StreamTimelineItem } from '@/lib/types'
+import { TraceBlock } from './TraceBlock'
 
 interface Props { item: StreamTimelineItem }
 
 export function BrowserTimelineBlock({ item }: Props) {
   const steps = item.browserSteps ?? []
+  const lastKind = steps[steps.length - 1]?.kind
+  const running = lastKind === 'start' || lastKind === 'action_start' || lastKind === 'thought'
+  const headline = item.exploreSummary?.summary || `${steps.length} 步`
 
   return (
-    <div className="glass-card p-4 animate-fade-in-up">
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-secondary text-xs font-semibold uppercase tracking-wider">{item.title || '探索代理 · 浏览路径'}</span>
-        {item.focus?.map((f) => (
-          <span key={f} className="text-xs bg-secondary/10 text-secondary px-2 py-0.5 rounded">{f}</span>
-        ))}
-      </div>
-      <div className="space-y-1 ml-2 border-l border-border pl-3">
+    <TraceBlock
+      kind="探索"
+      label={item.focus?.[0]}
+      detail={headline}
+      status={running ? 'running' : 'done'}
+      defaultOpen={running}
+    >
+      <div className="space-y-1">
         {steps.map((step, i) => (
           <div key={i} className="flex flex-col gap-0.5 text-xs font-mono">
             <div className="flex items-center gap-2">
@@ -37,6 +41,6 @@ export function BrowserTimelineBlock({ item }: Props) {
           {item.exploreSummary.summary && <span> · {item.exploreSummary.summary}</span>}
         </div>
       )}
-    </div>
+    </TraceBlock>
   )
 }

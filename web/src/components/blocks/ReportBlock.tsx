@@ -14,11 +14,11 @@ export function ReportBlock({ item }: Props) {
       content={item.body}
       quoteLabel="Secbot"
       blockId={item.id}
-      className="animate-fade-in-up pb-2"
+      className="trace-enter pb-2"
     >
       <div className="glass-card border-accent/20 p-4">
         <button onClick={() => setExpanded(!expanded)} className="mb-2 flex w-full items-center gap-2 text-left">
-          <span className="text-xs font-semibold uppercase tracking-wider text-accent">安全报告</span>
+          <span className="text-xs font-semibold tracking-wide text-text">安全报告</span>
           <Icon
             name="arrow-right-02"
             size={12}

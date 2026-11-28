@@ -40,7 +40,7 @@ function ConfirmCard({
   }, [request.params])
 
   return (
-    <div className="mb-2 overflow-hidden rounded-xl border border-warning/40 bg-warning/5 shadow-lg animate-fade-in-up">
+    <div className="trace-enter mb-2 overflow-hidden rounded-xl border border-warning/40 bg-bg-card shadow-lg ring-1 ring-warning/20">
       <div className="border-b border-warning/20 px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-warning">
         敏感操作批准 · Hack 模式
       </div>
@@ -113,7 +113,7 @@ function DecisionCard({
     : selected.length > 0 || (request.allow_free_text && text.trim().length > 0)
 
   return (
-    <div className="mb-2 overflow-hidden rounded-xl border border-primary/35 bg-primary/5 shadow-lg animate-fade-in-up">
+    <div className="trace-enter mb-2 overflow-hidden rounded-xl border border-primary/35 bg-bg-card shadow-lg ring-1 ring-primary/20">
       <div className="border-b border-primary/20 px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-primary">
         需要你的决策
       </div>

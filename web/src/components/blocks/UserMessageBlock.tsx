@@ -8,9 +8,9 @@ interface Props {
 
 export function UserMessageBlock({ message, durationMs }: Props) {
   return (
-    <div className="flex justify-end animate-fade-in-up">
+    <div className="flex justify-end trace-enter">
       <MessageActions content={message} quoteLabel="用户" align="right" className="max-w-[80%] pb-2">
-        <div className="whitespace-pre-wrap rounded-2xl rounded-br-sm border border-primary/20 bg-primary/10 px-4 py-2.5 font-mono text-sm text-text">
+        <div className="whitespace-pre-wrap rounded-2xl rounded-br-sm border border-border bg-bg-card px-4 py-2.5 text-sm leading-6 text-text">
           {message}
           {durationMs != null && durationMs > 0 ? (
             <div className="mt-1 text-right text-[10px] tabular-nums text-text-dim">

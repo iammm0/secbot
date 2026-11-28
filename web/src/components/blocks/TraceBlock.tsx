@@ -31,7 +31,7 @@ export function TraceBlock({
   const aside = running ? (detail || '进行中') : open && hasBody ? undefined : detail
 
   return (
-    <div className="animate-fade-in-up">
+    <div className={running ? 'trace-running' : 'trace-enter'}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -54,7 +54,7 @@ export function TraceBlock({
       <div
         className={`grid transition-[grid-template-rows] duration-200 ease-out ${open && hasBody ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
       >
-        <div className="overflow-hidden">
+        <div className="overflow-hidden" hidden={!open || !hasBody}>
           {hasBody ? (
             <div className="mb-1 ml-[1.15rem] border-l border-border/80 py-1 pl-3">{children}</div>
           ) : null}

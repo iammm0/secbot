@@ -10,7 +10,7 @@ export function ResponseBlock({ item }: Props) {
       content={item.body}
       quoteLabel="Secbot"
       blockId={item.id}
-      className="animate-fade-in-up pb-2"
+      className="trace-enter pb-2"
     >
       <MarkdownBody>{item.body}</MarkdownBody>
     </MessageActions>

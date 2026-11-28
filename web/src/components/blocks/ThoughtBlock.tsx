@@ -13,8 +13,9 @@ export function ThoughtBlock({ item }: Props) {
   return (
     <TraceBlock
       kind="推理"
-      detail={preview.length > 64 ? `${preview.slice(0, 64)}…` : preview}
+      detail={running ? '进行中' : preview.length > 64 ? `${preview.slice(0, 64)}…` : preview}
       status={running ? 'running' : 'done'}
+      defaultOpen={running}
     >
       {prose ? <MarkdownBody className="md-compact">{prose}</MarkdownBody> : null}
     </TraceBlock>

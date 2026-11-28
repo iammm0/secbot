@@ -4,10 +4,11 @@ import { useChat } from '@/hooks/useChat'
 import { useSessionStore } from '@/hooks/useSessionStore'
 import { ChatInput } from '@/components/ChatInput'
 import { HitlPrompt } from '@/components/HitlPrompt'
+import { PhaseRail } from '@/components/PhaseRail'
 import { StatusBar } from '@/components/StatusBar'
-import { LoadingBar } from '@/components/LoadingBar'
-import { InitQuote } from '@/components/InitQuote'
-import { BlockRouter, ErrorBlock, ReportBlock } from '@/components/blocks/BlockRouter'
+import { WorkbenchEmpty } from '@/components/WorkbenchEmpty'
+import { ErrorBlock, ReportBlock } from '@/components/blocks/BlockRouter'
+import { TimelineList } from '@/components/blocks/TimelineList'
 import { UserMessageBlock } from '@/components/blocks/UserMessageBlock'
 import { MESSAGE_PLACEHOLDER, PAUSED_BANNER, PAUSED_PLACEHOLDER, THINKING_PLACEHOLDER } from '@/lib/copy'
 import { ChatEditProvider, MessageEditScope } from '@/lib/chatResubmit'
@@ -36,11 +37,10 @@ function TurnThread({ item }: { item: HistoryItem }) {
     <MessageEditScope turnKey={item.id || `local-${item.sentAt}`} conversationId={item.conversationId}>
     <section className="space-y-3 border-b border-border pb-6 last:border-b-0">
       <UserMessageBlock message={item.userMessage} durationMs={durationMs} />
-      <div className="space-y-0.5">
-        {item.streamState.timeline.map((block) => (
-          <BlockRouter key={block.id} item={block} />
-        ))}
-      </div>
+      <TimelineList items={item.streamState.timeline} />
+      {item.streamState.report ? (
+        <ReportBlock item={{ id: `${item.id ?? item.sentAt}-report`, type: 'final', title: '报告', body: item.streamState.report }} />
+      ) : null}
       {item.streamState.error ? <ErrorBlock message={item.streamState.error} /> : null}
     </section>
     </MessageEditScope>
@@ -54,23 +54,11 @@ function LiveTurn({ state }: { state: StreamState }) {
     Boolean(state.report) ||
     Boolean(state.error)
   if (!hasLive) return null
-  // 工作流仍在进行：无报错、尚无终态报告时，用闪烁「推理中…」表示持续运行
-  const inProgress =
-    !state.error && !state.report && (state.timeline.length > 0 || Boolean(state.content) || Boolean(state.response))
   return (
     <MessageEditScope turnKey="live">
     <section className="space-y-3">
       {state.currentUserMessage ? <UserMessageBlock message={state.currentUserMessage} /> : null}
-      <div className="space-y-0.5">
-        {state.timeline.map((block) => (
-          <BlockRouter key={block.id} item={block} />
-        ))}
-      </div>
-      {inProgress ? (
-        <div className="flex items-center gap-2 font-mono text-xs text-primary/80">
-          <span className="animate-blink">推理中…</span>
-        </div>
-      ) : null}
+      <TimelineList items={state.timeline} />
       {state.report ? (
         <ReportBlock item={{ id: 'report', type: 'final', title: '报告', body: state.report }} />
       ) : null}
@@ -152,18 +140,22 @@ function SessionView() {
         renameSession(id, next.trim().slice(0, 48))
       }
     }}>
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden pt-12 md:pt-0">
-      {streaming && (
-        <LoadingBar
-          phase={streamState?.phase}
-          detail={streamState?.detail}
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      {(streaming || paused || hitlPending) && (
+        <PhaseRail
+          phase={paused ? 'paused' : streamState?.phase}
+          timeline={streamState?.timeline}
+          hasReport={Boolean(streamState?.report)}
           elapsedMs={taskElapsedMs}
+          busy={streaming}
+          paused={paused && !streaming}
+          awaiting={Boolean(hitlPending)}
         />
       )}
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 space-y-6 overflow-y-auto px-4 py-6"
+        className={`flex-1 space-y-6 overflow-y-auto px-4 py-6 ${hitlPending ? 'timeline-dimmed' : ''}`}
       >
         {history.map((item, i) => (
           <TurnThread key={item.id ?? `${item.sentAt}-${i}`} item={item} />
@@ -171,7 +163,7 @@ function SessionView() {
         {streamState ? <LiveTurn state={streamState} /> : null}
         {empty ? (
           <div className="flex min-h-[40vh] items-center justify-center pt-8">
-            <InitQuote seed={`session:${id}`} />
+            <WorkbenchEmpty seed={`session:${id}`} onExample={handleSubmit} />
           </div>
         ) : null}
       </div>

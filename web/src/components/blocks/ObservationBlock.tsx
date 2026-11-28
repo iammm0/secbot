@@ -5,8 +5,7 @@ import { TraceBlock } from './TraceBlock'
 
 interface Props { item: StreamTimelineItem }
 
-export function ObservationBlock({ item }: Props) {
-  const ok = item.success !== false
+export function ObservationBody({ item }: Props) {
   const presented = presentObservation(item.result ?? item.body, item.body)
   const summaryOnly = item.result == null && !item.body.trim().startsWith('{') && !item.body.trim().startsWith('[')
   const excerpt =
@@ -15,13 +14,7 @@ export function ObservationBlock({ item }: Props) {
       : ''
 
   return (
-    <TraceBlock
-      kind="观察"
-      label={item.tool && item.tool !== 'observation' ? item.tool : undefined}
-      detail={item.error || presented.headline}
-      status={item.status === 'running' ? 'running' : 'done'}
-      success={ok}
-    >
+    <>
       {item.error ? <div className="mb-1 font-mono text-[11px] text-error">{item.error}</div> : null}
       {summaryOnly && item.body.includes('**') ? (
         <MarkdownBody className="md-compact">{item.body}</MarkdownBody>
@@ -29,7 +22,27 @@ export function ObservationBlock({ item }: Props) {
         <pre className="max-h-36 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-5 text-text-dim">
           {excerpt}
         </pre>
+      ) : presented.headline ? (
+        <div className="font-mono text-[11px] text-text-dim">{presented.headline}</div>
       ) : null}
+    </>
+  )
+}
+
+export function ObservationBlock({ item }: Props) {
+  const ok = item.success !== false
+  const presented = presentObservation(item.result ?? item.body, item.body)
+
+  return (
+    <TraceBlock
+      kind="观察"
+      label={item.tool && item.tool !== 'observation' ? item.tool : undefined}
+      detail={item.error || presented.headline}
+      status={item.status === 'running' ? 'running' : 'done'}
+      success={ok}
+      defaultOpen={item.status === 'running' || ok === false}
+    >
+      <ObservationBody item={item} />
     </TraceBlock>
   )
 }

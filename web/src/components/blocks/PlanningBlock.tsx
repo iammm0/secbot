@@ -1,6 +1,7 @@
 import type { StreamTimelineItem } from '@/lib/types'
 import { MarkdownBody } from '@/components/MarkdownBody'
 import { normalizePlanStatus } from '@/lib/planTodos'
+import { TraceBlock } from './TraceBlock'
 
 interface Props { item: StreamTimelineItem }
 
@@ -59,14 +60,13 @@ export function PlanningBlock({ item }: Props) {
   ].filter(Boolean).join(' · ')
 
   return (
-    <div className="glass-card animate-fade-in-up px-4 py-3">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-accent">{item.title || '规划'}</span>
-        {item.planScope === 'adaptive' ? (
-          <span className="rounded bg-warning/10 px-1.5 py-0.5 font-mono text-[10px] text-warning">穿插</span>
-        ) : null}
-        {total > 0 ? <span className="ml-auto font-mono text-[11px] text-text-dim">{headline}</span> : null}
-      </div>
+    <TraceBlock
+      kind="规划"
+      label={item.planScope === 'adaptive' ? '穿插' : undefined}
+      detail={headline || item.title || '规划'}
+      status={active > 0 ? 'running' : 'done'}
+      defaultOpen={active > 0 || total === 0}
+    >
       {total > 0 ? (
         <div className="mb-3 h-1 overflow-hidden rounded-full bg-border/80">
           <div
@@ -95,6 +95,6 @@ export function PlanningBlock({ item }: Props) {
         </ul>
       ) : null}
       {item.body && !todos.length ? <MarkdownBody className="md-compact">{item.body}</MarkdownBody> : null}
-    </div>
+    </TraceBlock>
   )
 }
