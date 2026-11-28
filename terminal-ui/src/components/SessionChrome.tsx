@@ -6,7 +6,6 @@ import { useTheme } from '../contexts/ThemeContext.js';
 import type { ContextUsageSnapshot } from '../chat/types.js';
 import {
   COMMANDS,
-  EXPAND_HINT,
   PHASE_IDLE,
   PHASE_PAUSED,
   PHASE_RUNNING,
@@ -82,6 +81,7 @@ interface TopStatusBarProps {
   paused?: boolean;
   phase?: string;
   detail?: string;
+  version?: string;
 }
 
 export function TopStatusBar({
@@ -94,8 +94,10 @@ export function TopStatusBar({
   paused,
   phase,
   detail,
+  version,
 }: TopStatusBarProps) {
   const theme = useTheme();
+  const execGoLabel = useExecGoLabel();
   const ratio = usage ? Math.min(1, Math.max(0, usage.ratio)) : 0;
   const ctxColor = ratio >= 0.9 ? theme.error : ratio >= 0.7 ? theme.warning : theme.secondary;
   const model = usage?.model || 'model?';
@@ -132,6 +134,10 @@ export function TopStatusBar({
             · {backend} · {model} ·{' '}
           </Text>
           <Text color={ctxColor}>{formatContextUsage(usage)}</Text>
+          <Text color={theme.textMuted} dimColor>
+            {` · ${execGoLabel}`}
+            {version ? ` · ${version}` : ""}
+          </Text>
         </Text>
       </Box>
     </Box>
@@ -143,15 +149,34 @@ interface ComposerRowProps {
   onChange: (value: string) => void;
   onSubmit: () => void;
   placeholder: string;
+  streaming?: boolean;
+  paused?: boolean;
+  phase?: string;
+  detail?: string;
 }
 
-export function ComposerRow({ value, onChange, onSubmit, placeholder }: ComposerRowProps) {
+export function ComposerRow({
+  value,
+  onChange,
+  onSubmit,
+  placeholder,
+  streaming = false,
+  paused = false,
+  phase,
+  detail,
+}: ComposerRowProps) {
   const theme = useTheme();
+  const live = streaming ? phaseLabel(true, paused, phase, detail) : "";
   return (
     <Box flexShrink={0} flexDirection="row" paddingLeft={2} paddingRight={2}>
       <Text color={theme.secondary} bold>
         {'› '}
       </Text>
+      {live ? (
+        <Text color={theme.textMuted} dimColor>
+          {`${live} `}
+        </Text>
+      ) : null}
       <TextInput value={value} onChange={onChange} onSubmit={onSubmit} placeholder={placeholder} />
     </Box>
   );
@@ -168,9 +193,7 @@ interface BottomStatusLineProps {
   taskPanelAvailable: boolean;
   showUpIndicator: boolean;
   showDownIndicator: boolean;
-  expandLabel: string;
   searchLabel: string;
-  version?: string;
 }
 
 export function BottomStatusLine({
@@ -184,12 +207,9 @@ export function BottomStatusLine({
   taskPanelAvailable,
   showUpIndicator,
   showDownIndicator,
-  expandLabel,
   searchLabel,
-  version,
 }: BottomStatusLineProps) {
   const theme = useTheme();
-  const execGoLabel = useExecGoLabel();
   const range =
     totalLines > 0
       ? `${Math.min(scrollOffset + 1, totalLines)}-${Math.min(
@@ -212,14 +232,9 @@ export function BottomStatusLine({
         <Text color={theme.textMuted} wrap="truncate">
           {range} · {arrows} · {pageUpLabel}/{pageDownLabel} {SCROLL} · {TASKS}{' '}
           {taskPanelAvailable ? (taskPanelVisible ? TASKS_ON : TASKS_OFF) : TASKS_NARROW}{' '}
-          {taskPanelLabel} · {expandLabel} {EXPAND_HINT} · {searchLabel} {SEARCH} · {execGoLabel} · / {COMMANDS}
+          {taskPanelLabel} · {searchLabel} {SEARCH} · / {COMMANDS}
         </Text>
       </Box>
-      {version ? (
-        <Box flexShrink={0} marginLeft={2}>
-          <Text color={theme.textMuted}>{version}</Text>
-        </Box>
-      ) : null}
     </Box>
   );
 }

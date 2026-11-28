@@ -36,6 +36,9 @@ const PHASE_ALIASES: Record<string, string> = {
   planning: "规划中",
   thinking: "思考中",
   exploring: "探索中",
+  executing: "执行中",
+  summarizing: "报告中",
+  awaiting_user: "等待确认",
 };
 
 export function localizePhase(raw: string): string {

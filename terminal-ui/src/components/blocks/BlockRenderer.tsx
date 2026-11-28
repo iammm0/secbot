@@ -71,6 +71,7 @@ export function BlockRenderer({ block, noMargin }: BlockRendererProps) {
           title={block.title}
           body={block.body}
           noMargin={noMargin}
+          live={block.actionStatus === "running"}
         />
       );
     case "actions":

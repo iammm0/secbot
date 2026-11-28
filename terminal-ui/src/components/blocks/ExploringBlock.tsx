@@ -26,14 +26,20 @@ export function ExploringBlock({
 
   return (
     <Box flexDirection="column" marginBottom={noMargin ? 0 : 1}>
-      <Text color={theme.textMuted} dimColor>
+      <Text color={theme.secondary} bold>
+        {"@ "}
         {head}
       </Text>
-      <Box flexDirection="column" paddingLeft={2}>
+      <Box flexDirection="column">
         {lines.map((line, i) => (
-          <Text key={i} color={theme.textMuted} dimColor={Boolean(isPlaceholder)}>
-            {line || " "}
-          </Text>
+          <Box key={i} flexDirection="row">
+            <Text color={theme.textMuted} dimColor>
+              {"> "}
+            </Text>
+            <Text color={theme.textMuted} dimColor={Boolean(isPlaceholder)}>
+              {line || " "}
+            </Text>
+          </Box>
         ))}
       </Box>
     </Box>

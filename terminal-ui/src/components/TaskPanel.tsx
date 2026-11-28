@@ -162,11 +162,11 @@ export function buildTaskPanelSnapshot(streamState: StreamState): TaskPanelSnaps
 }
 
 function statusIcon(status: PanelStatus): string {
-  if (status === "success") return "✓";
-  if (status === "error") return "x";
+  if (status === "success") return "●";
+  if (status === "error") return "✗";
   if (status === "warning") return "!";
-  if (status === "info") return "-";
-  return "~";
+  if (status === "info") return "◐";
+  return "○";
 }
 
 function statusColor(status: PanelStatus, theme: ReturnType<typeof useTheme>) {
@@ -221,8 +221,9 @@ export function TaskPanel({ snapshot, width }: TaskPanelProps) {
         visibleTodos.map((todo, index) => {
           const color = statusColor(todo.status, theme);
           const dim = todo.status === "pending";
+          const active = todo.status === "info";
           return (
-            <Text key={`${todo.content}-${index}`} color={color} dimColor={dim} wrap="truncate">
+            <Text key={`${todo.content}-${index}`} color={color} dimColor={dim} bold={active} wrap="truncate">
               {statusIcon(todo.status)} {truncate(todo.content, width - 6)}
             </Text>
           );

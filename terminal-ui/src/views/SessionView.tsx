@@ -35,7 +35,6 @@ import { ExternalIntegrationDialog } from "../components/ExternalIntegrationDial
 import { RestResultDialog } from "../components/RestResultDialog.js";
 import { RootPermissionDialog } from "../components/RootPermissionDialog.js";
 import { HitlDialog } from "../components/HitlDialog.js";
-import { LoadingBar } from "../components/LoadingBar.js";
 import { SessionSelectDialog } from "../components/SessionSelectDialog.js";
 import { SearchBar } from "../components/SearchBar.js";
 import { useRoute } from "../contexts/RouteContext.js";
@@ -173,12 +172,6 @@ export function SessionView({
     [streamState],
   );
 
-  const actionProgress = useMemo(() => {
-    const total = streamState.actions.length;
-    const completed = streamState.actions.filter((a) => a.result !== undefined).length;
-    return { total, completed };
-  }, [streamState.actions]);
-
   const slashSuggestions = useMemo(() => {
     if (!inputValue.startsWith("/")) return [];
     const f = inputValue.toLowerCase();
@@ -188,14 +181,14 @@ export function SessionView({
   }, [commands, inputValue]);
 
   const contentHeight = useMemo(() => {
-    // 固定区：顶部状态、分隔线、加载条、输入分隔线、输入行、底部状态。
+    // 固定区：顶部状态、分隔线、输入分隔线、输入行、底部状态。
     // 再按斜杠建议条目动态预留高度，避免内容区和交互区重叠。
-    const baseReserved = streaming ? 9 : 8;
+    const baseReserved = 8;
     const slashReserved = inputValue.startsWith("/")
       ? Math.min(12, slashSuggestions.length) + 2
       : 0;
     return Math.max(6, rows - baseReserved - slashReserved);
-  }, [rows, streaming, inputValue, slashSuggestions.length]);
+  }, [rows, inputValue, slashSuggestions.length]);
 
   const scrollableHeight = Math.max(1, contentHeight);
   const maxScroll = Math.max(0, totalLines - scrollableHeight);
@@ -839,6 +832,7 @@ export function SessionView({
         paused={paused}
         phase={streamState.phase}
         detail={streamState.detail}
+        version={APP_VERSION}
       />
 
       <Box flexShrink={0} paddingLeft={2} paddingRight={2}>
@@ -889,15 +883,6 @@ export function SessionView({
         ) : null}
       </Box>
 
-      {/* 执行状态条：实时显示当前阶段与工具执行进度 */}
-      <LoadingBar
-        active={streaming}
-        phase={streamState.phase}
-        detail={streamState.detail}
-        actionTotal={actionProgress.total}
-        actionCompleted={actionProgress.completed}
-      />
-
       {/* 键入 / 后显示可选命令 */}
       {inputValue.startsWith("/") ? (
         <Box flexShrink={0} paddingLeft={2} paddingRight={2} paddingBottom={0}>
@@ -940,6 +925,10 @@ export function SessionView({
                 ? PAUSED_PLACEHOLDER
                 : MESSAGE_PLACEHOLDER
           }
+          streaming={streaming}
+          paused={paused}
+          phase={streamState.phase}
+          detail={streamState.detail}
         />
       )}
 
@@ -957,9 +946,7 @@ export function SessionView({
           totalLines > scrollableHeight &&
           scrollOffset < totalLines - scrollableHeight
         }
-        expandLabel={keybind.print("output_expand")}
         searchLabel={keybind.print("search_open")}
-        version={APP_VERSION}
       />
     </Box>
   );

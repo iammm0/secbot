@@ -1,6 +1,7 @@
 /**
  * 将 StreamState 转为分块结构，每块用 Markdown 渲染
- * 推理与执行链路：API → phase → error → 规划 → 推理 → 执行 → 内容 → 报告
+ * 推理与执行链路：API → error → 规划 → 推理 → 执行 → 内容 → 报告
+ * 阶段只出现在顶栏和输入行，不再插入重复的 phase 块。
  *
  * 更新说明：
  *  - streamStateToBlocks 支持 sentAt / completedAt / chatMode 参数
@@ -20,7 +21,7 @@ import {
   TERMINAL_TOOLS,
 } from "./streamConstants.js";
 import { COLLAPSED_PREVIEW_LINES, formatToolArg, makeFoldable, peekableOutput } from "./foldOutput.js";
-import { ANSWER_TITLE, REPORT_TITLE } from "../render/copy.js";
+import { ANSWER_TITLE, REPORT_TITLE, THINKING_PLACEHOLDER } from "../render/copy.js";
 
 // ─── 常量 ──────────────────────────────────────────────────────────────────────
 
@@ -140,7 +141,7 @@ function observationTitle(
  */
 export function streamStateToBlocks(
   streamState: StreamState,
-  streaming: boolean,
+  _streaming: boolean,
   apiOutput: string | null,
   dismissedTransientTools?: Set<string>,
   sentAt?: number,
@@ -151,8 +152,6 @@ export function streamStateToBlocks(
   let lineStart = 0;
 
   const {
-    phase,
-    detail,
     planning,
     actions,
     error,
@@ -216,15 +215,6 @@ export function streamStateToBlocks(
   if (apiOutput !== null) {
     const fold = makeFoldable(apiOutput, { defaultExpanded: false });
     addBlock("api", "api", "API", fold.body, fold);
-  }
-
-  // ── 流式阶段指示（phase）────────────────────────────────────────────────────
-
-  if (streaming && phase) {
-    const body = detail ? `${phase}\n\n${detail}` : phase;
-    const lineEnd = lineStart + blockLines(undefined, body);
-    blocks.push({ id: "phase", type: "phase", body, lineStart, lineEnd });
-    lineStart = lineEnd;
   }
 
   // ── 错误 ─────────────────────────────────────────────────────────────────────
@@ -319,13 +309,14 @@ export function streamStateToBlocks(
         const trimmed = extracted.trim();
         if (!trimmed || trimmed === "…") continue;
         if (timelineEmitted++ > 0) addVisualGap();
+        const live = item.status === "running";
         const fold = makeFoldable(extracted, { defaultExpanded: true });
         addBlock(
           item.id,
           "thought",
-          item.title || "推理",
+          live ? THINKING_PLACEHOLDER : item.title || "推理",
           fold.body,
-          fold,
+          { ...fold, actionStatus: live ? "running" : "done" },
         );
         continue;
       }
