@@ -8,6 +8,7 @@ import { sessionBelongsToWorkspace, useWorkspaceStore } from '@/hooks/useWorkspa
 import { fetchChatSessions } from '@/lib/chatApi'
 import { DEFAULT_WORKSPACE_ID, type Workspace } from '@/lib/workspaceApi'
 import { requestAddHost } from '@/lib/rightRail'
+import { emitOpenSettings } from '@/lib/slashCommands'
 
 interface Props {
   onClear?: () => void
@@ -243,7 +244,7 @@ export function Sidebar({ onClear }: Props) {
         <div className="flex h-10 shrink-0 items-center border-t border-border px-2">
           <button
             onClick={() => {
-              void navigate({ to: '/settings' })
+              emitOpenSettings('model')
               collapseIfMobile(setCollapsed)
             }}
             className="flex h-8 w-full items-center gap-2 rounded px-2 text-xs text-text-dim transition-colors duration-200 hover:bg-hover hover:text-text"

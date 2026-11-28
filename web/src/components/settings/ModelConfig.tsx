@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { getPreferredAgent, setPreferredAgent } from '@/hooks/useChat'
+import { AGENT_CHANGED_EVENT, getPreferredAgent, setPreferredAgent } from '@/hooks/useChat'
 
 type InferenceMode = 'online' | 'local'
 type ProviderGroup = 'overseas' | 'china' | 'relay' | 'local'
@@ -98,6 +98,12 @@ export function ModelConfig() {
   const [message, setMessage] = useState('')
   const [pendingProvider, setPendingProvider] = useState<{ id: string; name: string } | null>(null)
   const [agent, setAgent] = useState(getPreferredAgent)
+
+  useEffect(() => {
+    const sync = () => setAgent(getPreferredAgent())
+    window.addEventListener(AGENT_CHANGED_EVENT, sync)
+    return () => window.removeEventListener(AGENT_CHANGED_EVENT, sync)
+  }, [])
   const [localCandidates, setLocalCandidates] = useState<LocalCandidate[] | null>(null)
   const [localLoading, setLocalLoading] = useState(false)
   const [pendingImport, setPendingImport] = useState<LocalCandidate | null>(null)

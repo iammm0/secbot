@@ -45,6 +45,7 @@ function resetStreamState(prev?: StreamState | null): StreamState {
 const HISTORY_PREFIX = 'secbot-history-'
 const HISTORY_TTL_MS = 5 * 60 * 1000
 const AGENT_KEY = 'secbot-agent'
+export const AGENT_CHANGED_EVENT = 'secbot-agent-changed'
 
 export function getPreferredAgent(): string {
   try {
@@ -62,6 +63,9 @@ export function setPreferredAgent(agent: string) {
     localStorage.setItem(AGENT_KEY, id)
   } catch {
     /* ignore */
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AGENT_CHANGED_EVENT))
   }
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AgentPicker } from '@/components/AgentPicker'
 import { Icon } from '@/components/Icon'
 import { InputModelPicker } from '@/components/InputModelPicker'
 import { SlashMenu } from '@/components/SlashMenu'
@@ -164,7 +165,7 @@ export function ChatInput({
         onSelect={command => runCommand(command)}
       />
       <div
-        className={`glass-card overflow-visible p-2.5 transition-all duration-200 focus-within:border-primary/35 focus-within:shadow-[0_0_0_1px_rgba(0,255,136,0.08)] ${
+        className={`glass-card overflow-visible p-2.5 transition-colors duration-200 focus-within:border-primary/40 ${
           streaming ? 'border-warning/25' : paused ? 'border-primary/25' : ''
         }`}
       >
@@ -205,7 +206,7 @@ export function ChatInput({
           }
           disabled={disabled && !streaming}
           rows={1}
-          className="w-full resize-none bg-transparent px-1.5 pt-1 font-mono text-sm text-text outline-none placeholder:text-text-dim disabled:opacity-50"
+          className="w-full resize-none bg-transparent px-1.5 pt-1 text-sm text-text outline-none placeholder:text-text-dim disabled:opacity-50"
           style={{ minHeight: '1.75rem', maxHeight: '12rem' }}
           onInput={event => {
             const target = event.currentTarget
@@ -216,6 +217,7 @@ export function ChatInput({
 
         <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
           <div className="flex min-w-0 items-center gap-2">
+            <AgentPicker disabled={streaming} />
             <InputModelPicker disabled={streaming} />
             {streaming ? (
               <span className="hidden items-center gap-1.5 font-mono text-[10px] text-warning sm:inline-flex">
@@ -249,7 +251,7 @@ export function ChatInput({
                 : actionMode === 'continue'
                   ? 'bg-primary/20 text-primary ring-1 ring-primary/40 hover:bg-primary/30'
                   : actionEnabled
-                    ? 'bg-primary text-bg shadow-[0_0_16px_rgba(0,255,136,0.35)] hover:brightness-110'
+                    ? 'bg-primary text-bg hover:brightness-110'
                     : 'bg-hover text-text-dim opacity-50'
             } ${burst ? 'composer-action-burst' : ''} ${streaming ? 'composer-action-busy' : ''} disabled:cursor-not-allowed`}
           >

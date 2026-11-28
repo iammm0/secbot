@@ -1,6 +1,6 @@
+import { useEffect } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { SettingsPanel } from '@/components/SettingsPanel'
-import { SETTINGS_TABS, type SettingsTabId } from '@/lib/slashCommands'
+import { SETTINGS_TABS, emitOpenSettings, type SettingsTabId } from '@/lib/slashCommands'
 
 type SettingsSearch = { tab?: SettingsTabId }
 
@@ -21,21 +21,10 @@ function SettingsPage() {
   const navigate = useNavigate()
   const { tab = 'model' } = Route.useSearch()
 
-  return (
-    <div className="flex h-full min-h-0 flex-1 overflow-hidden">
-      <SettingsPanel
-        tab={tab}
-        onTabChange={(next) => {
-          void navigate({ to: '/settings', search: { tab: next }, replace: true })
-        }}
-        onClose={() => {
-          if (window.history.length > 1) {
-            window.history.back()
-            return
-          }
-          void navigate({ to: '/' })
-        }}
-      />
-    </div>
-  )
+  useEffect(() => {
+    emitOpenSettings(tab)
+    void navigate({ to: '/', replace: true })
+  }, [navigate, tab])
+
+  return null
 }

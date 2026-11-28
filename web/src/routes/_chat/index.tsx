@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { nanoid } from 'nanoid'
 import { ChatInput } from '@/components/ChatInput'
-import { InitQuote } from '@/components/InitQuote'
 import { StatusBar } from '@/components/StatusBar'
+import { WorkbenchEmpty } from '@/components/WorkbenchEmpty'
 import { useSessionStore } from '@/hooks/useSessionStore'
 import { sessionBelongsToWorkspace, useWorkspaceStore } from '@/hooks/useWorkspaceStore'
 import { MESSAGE_PLACEHOLDER, NEW_CHAT, RECENT_CHATS } from '@/lib/copy'
@@ -33,9 +33,9 @@ function HomeView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center px-4 pt-12 md:pt-0">
-        <InitQuote className="mb-8" seed={`home:${workspaces.activeId}`} />
-        <div className="w-full max-w-2xl">
+      <div className="flex flex-1 flex-col items-center justify-center px-4">
+        <WorkbenchEmpty seed={`home:${workspaces.activeId}`} onExample={handleSubmit} />
+        <div className="mt-8 w-full max-w-2xl">
           <ChatInput
             onSubmit={handleSubmit}
             placeholder={MESSAGE_PLACEHOLDER}
