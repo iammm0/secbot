@@ -8,7 +8,7 @@ import {
   shouldAutoCheckUpdates,
   type UpdateCheckResult,
 } from '@/lib/updateCheck'
-import { isTauriRuntime } from '@/lib/petWindow'
+import { isTauriRuntime } from '@/lib/tauri'
 import { makeExternalOpen } from '@/lib/openExternal'
 
 export function UpdateBanner() {

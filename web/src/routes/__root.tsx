@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { BootEnvironment } from '@/components/BootEnvironment'
 import { SecbotPet } from '@/components/SecbotPet'
 import { SlashResultDialog } from '@/components/SlashResultDialog'
+import { TitleBar } from '@/components/TitleBar'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import {
   SETTINGS_EVENT,
@@ -50,6 +51,7 @@ function RootLayout() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <TitleBar />
       <BootEnvironment />
       <UpdateBanner />
       <div className="min-h-0 flex-1 overflow-hidden">

@@ -12,6 +12,12 @@ export function getTaskActivity(): TaskActivityDetail {
   return current
 }
 
+export function subscribeTaskActivity(onStoreChange: () => void): () => void {
+  const handler = () => onStoreChange()
+  window.addEventListener(TASK_ACTIVITY_EVENT, handler)
+  return () => window.removeEventListener(TASK_ACTIVITY_EVENT, handler)
+}
+
 export function setTaskActivity(detail: TaskActivityDetail) {
   current = {
     busy: Boolean(detail.busy),

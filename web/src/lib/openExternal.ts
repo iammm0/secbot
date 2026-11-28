@@ -1,4 +1,4 @@
-import { isTauriRuntime } from './petWindow'
+import { isTauriRuntime } from './tauri'
 
 /**
  * 用系统默认浏览器打开外部链接。

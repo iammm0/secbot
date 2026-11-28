@@ -18,6 +18,13 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(BackendState(Mutex::new(None)))
         .setup(|app| {
+            #[cfg(not(target_os = "macos"))]
+            if let Some(window) = app.get_webview_window("main") {
+                if let Err(err) = window.set_decorations(false) {
+                    eprintln!("[secbot-desktop] 关闭系统标题栏失败: {err}");
+                }
+            }
+
             let handle = app.handle().clone();
 
             // 非远程模式下拉起本地 secbot-server（dev: 系统 node；prod: sidecar）

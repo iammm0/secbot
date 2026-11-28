@@ -122,12 +122,7 @@ export function Sidebar({ onClear }: Props) {
             : 'w-64 translate-x-0'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-border px-3 py-3">
-          <div className={`flex min-w-0 items-center ${collapsed ? 'justify-center' : 'gap-2'}`}>
-            <span className={`text-sm font-bold font-mono text-primary ${labelMotion}`}>
-              SECBOT
-            </span>
-          </div>
+        <div className={`flex items-center border-b border-border px-3 py-2.5 ${collapsed ? 'justify-center px-1' : 'justify-end'}`}>
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="shrink-0 text-text-dim transition-colors duration-200 hover:text-text"

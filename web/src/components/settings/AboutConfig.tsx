@@ -8,7 +8,7 @@ import {
   isMacDesktop,
   type UpdateCheckResult,
 } from '@/lib/updateCheck'
-import { isTauriRuntime } from '@/lib/petWindow'
+import { isTauriRuntime } from '@/lib/tauri'
 import { makeExternalOpen } from '@/lib/openExternal'
 import { DESKTOP_RELEASE_TAG, DESKTOP_TAG_PREFIX, GITHUB_REPO } from '@/generated/desktopVersion'
 

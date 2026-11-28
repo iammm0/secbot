@@ -4,7 +4,7 @@ import {
   GITHUB_REPO,
 } from '@/generated/desktopVersion'
 import { compareSemVer, versionFromDesktopTag } from '@/lib/semver'
-import { isTauriRuntime } from '@/lib/petWindow'
+import { isTauriRuntime } from '@/lib/tauri'
 
 export type UpdateCheckResult = {
   currentVersion: string
