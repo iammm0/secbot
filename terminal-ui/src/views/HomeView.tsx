@@ -1,10 +1,9 @@
 /**
- * 首页 — 复刻 opencode 初始页：居中 Logo、输入框、建议、快捷键提示、Tip、底部状态栏
+ * 首页 — 居中输入框、命令建议、运行环境信息、底部状态栏
  */
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
-import figlet from 'figlet';
 import { sanitizeInputValue } from '../hooks/mouseFilter.js';
 import { useTheme } from '../contexts/ThemeContext.js';
 import { useKeybind, inkKeyToParsedKey, isInkEscape } from '../contexts/KeybindContext.js';
@@ -16,24 +15,9 @@ import { api } from '../api/api.js';
 import { getBaseUrl } from '../api/config.js';
 import {
   HOME_CHROME,
-  HOME_HINT,
   LOCAL_WORKSPACE,
   MESSAGE_PLACEHOLDER,
 } from '../render/copy.js';
-
-/** 标题式 ASCII 艺术字 — 纯绿色粗体 Logo */
-const TITLE_ASCII = (() => {
-  try {
-    return figlet.textSync('SECBOT', { font: 'Big', horizontalLayout: 'default' });
-  } catch {
-    try {
-      return figlet.textSync('SECBOT', { font: 'Block', horizontalLayout: 'default' });
-    } catch {
-      return figlet.textSync('SECBOT', { font: 'Standard', horizontalLayout: 'default' });
-    }
-  }
-})();
-const TITLE_LINES = TITLE_ASCII.split('\n');
 
 function formatBackend(baseUrl: string): string {
   try {
@@ -180,20 +164,6 @@ export function HomeView() {
   return (
     <Box flexDirection="column" flexGrow={1} paddingLeft={2} paddingRight={2}>
       <Box flexGrow={1} minHeight={1} />
-      <Box height={1} minHeight={0} flexShrink={1} />
-
-      {/* Logo — 纯绿色 ASCII：粗体加粗显示 */}
-      <Box flexShrink={0} alignItems="center" justifyContent="center">
-        <Box flexDirection="column" alignItems="center">
-          {TITLE_LINES.map((line, i) => (
-            <Text key={i} color={theme.success} bold>
-              {line}
-            </Text>
-          ))}
-        </Box>
-      </Box>
-
-      <Box height={2} minHeight={0} flexShrink={1} />
 
       {/* 主输入区 — 居中 */}
       <Box flexShrink={0} alignItems="center" justifyContent="center" width="100%">
@@ -247,16 +217,6 @@ export function HomeView() {
           <Text color={theme.textMuted}> · {backendLabel}</Text>
           <Text color={theme.textMuted}> · {runtimeHint}</Text>
         </Box>
-      </Box>
-
-      <Box height={2} minHeight={0} flexShrink={1} />
-
-      {/* Tip — 橙色圆点 + 提示文案 */}
-      <Box flexShrink={0} alignItems="center" justifyContent="center" width="100%">
-        <Text color={theme.text}>
-          <Text color={theme.warning}>• </Text>
-          <Text color={theme.text}>{HOME_HINT}</Text>
-        </Text>
       </Box>
 
       <Box flexGrow={1} minHeight={1} />

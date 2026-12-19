@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { useSessionStore } from '@/hooks/useSessionStore'
-import { DEFAULT_SESSION_LABEL } from '@/lib/copy'
+import { useSidebarStore } from '@/hooks/useSidebarStore'
+import { Icon } from '@/components/Icon'
+import { emitOpenSettings } from '@/lib/slashCommands'
 import { isTauriRuntime } from '@/lib/tauri'
 import { phasePillLabel } from '@/lib/phaseRail'
 import { getTaskActivity, subscribeTaskActivity } from '@/lib/taskActivity'
@@ -14,42 +15,67 @@ function useDesktopChrome() {
 
 export function TitleBar() {
   const chrome = useDesktopChrome()
-  const activity = useSyncExternalStore(subscribeTaskActivity, getTaskActivity, getTaskActivity)
-  const sessionId = useRouterState({
-    select: (state) => state.location.pathname.match(/^\/session\/([^/]+)/)?.[1] ?? '',
+  const { leftOpen, rightOpen } = useSidebarStore()
+  const isChat = useRouterState({
+    select: (state) => state.location.pathname === '/' || state.location.pathname.startsWith('/session/'),
   })
-  const { sessions } = useSessionStore()
-  const session = sessions.find((item) => item.id === sessionId)
-  const sessionLabel =
-    session && session.label && session.label !== DEFAULT_SESSION_LABEL && session.label !== '新对话'
-      ? session.label
-      : sessionId
-        ? '新对话'
-        : '工作台'
+  const activity = useSyncExternalStore(subscribeTaskActivity, getTaskActivity, getTaskActivity)
   const pill = phasePillLabel(activity.phase ?? '', activity.busy)
   const live = activity.busy || activity.phase === 'paused' || activity.phase === 'awaiting_user'
 
   return (
     <header
-      className={`flex h-11 shrink-0 items-center gap-3 border-b border-border bg-bg ${
-        chrome.mac ? 'pl-[78px] pr-2' : 'pl-12 pr-2 md:pl-3'
+      data-tauri-drag-region
+      className={`flex h-11 shrink-0 items-center gap-3 bg-bg ${
+        chrome.mac ? 'pl-[78px] pr-2' : 'px-2 md:px-3'
       }`}
     >
-      <div data-tauri-drag-region className="flex min-w-0 flex-1 items-center gap-3">
-        <span data-tauri-drag-region className="shrink-0 text-[13px] font-semibold tracking-wide text-text">
-          Secbot
-        </span>
-        <span data-tauri-drag-region className="min-w-0 truncate text-[13px] text-text-dim">
-          {sessionLabel}
-        </span>
-        <span
-          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
-            live ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-text-dim'
-          }`}
+      {isChat ? (
+        <button
+          type="button"
+          onClick={() => useSidebarStore.setLeftOpen(!leftOpen)}
+          aria-label={leftOpen ? '收起侧边栏' : '展开侧边栏'}
+          aria-expanded={leftOpen}
+          aria-controls="chat-sidebar"
+          title={leftOpen ? '收起对话列表' : '展开对话列表'}
+          className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
         >
-          {pill}
-        </span>
-      </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M9 4v16" />
+          </svg>
+        </button>
+      ) : null}
+      <div data-tauri-drag-region className="h-full min-w-0 flex-1" />
+      <span
+        className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
+          live ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-text-dim'
+        }`}
+      >
+        {pill}
+      </span>
+      {isChat ? (
+        <button
+          type="button"
+          onClick={() => useSidebarStore.setRightOpen(!rightOpen)}
+          aria-label={rightOpen ? '收起右侧栏' : '展开右侧栏'}
+          aria-expanded={rightOpen}
+          aria-controls="node-sidebar"
+          title="节点 / 拓扑 / 终端"
+          className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
+        >
+          <Icon name="hierarchy" size={16} />
+        </button>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => emitOpenSettings('model')}
+        aria-label="设置"
+        title="设置"
+        className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
+      >
+        <Icon name="setting-2" size={16} />
+      </button>
       {chrome.controls ? <WindowControls /> : null}
     </header>
   )

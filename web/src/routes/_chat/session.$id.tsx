@@ -6,7 +6,6 @@ import { ChatInput } from '@/components/ChatInput'
 import { HitlPrompt } from '@/components/HitlPrompt'
 import { PhaseRail } from '@/components/PhaseRail'
 import { StatusBar } from '@/components/StatusBar'
-import { WorkbenchEmpty } from '@/components/WorkbenchEmpty'
 import { ErrorBlock, ReportBlock } from '@/components/blocks/BlockRouter'
 import { TimelineList } from '@/components/blocks/TimelineList'
 import { UserMessageBlock } from '@/components/blocks/UserMessageBlock'
@@ -130,8 +129,6 @@ function SessionView() {
       ? PAUSED_PLACEHOLDER
       : MESSAGE_PLACEHOLDER
 
-  const empty = history.length === 0 && !streamState?.currentUserMessage && !streamState?.timeline.length
-
   return (
     <ChatEditProvider onEdit={(target, next, previous) => {
       editMessage(target, next, previous)
@@ -162,11 +159,6 @@ function SessionView() {
           <TurnThread key={item.id ?? `${item.sentAt}-${i}`} item={item} />
         ))}
         {streamState ? <LiveTurn state={streamState} /> : null}
-        {empty ? (
-          <div className="flex min-h-[40vh] items-center justify-center pt-8">
-            <WorkbenchEmpty seed={`session:${id}`} onExample={handleSubmit} />
-          </div>
-        ) : null}
       </div>
       {paused && !streaming && (
         <div className="px-4 pb-1">

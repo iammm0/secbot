@@ -141,11 +141,6 @@ export function SessionView({
     columns - 6 - (taskPanelVisible ? taskPanelWidth + 1 : 0),
   );
 
-  const activeSessionLabel = useMemo(() => {
-    const hit = sessionList.find((s) => s.isActive);
-    return hit?.label ?? "会话";
-  }, [sessionList]);
-
   const blocks = useMemo(
     () =>
       streamStateToBlocks(
@@ -823,7 +818,6 @@ export function SessionView({
   return (
     <Box flexDirection="column" flexGrow={1} minHeight={0}>
       <TopStatusBar
-        sessionLabel={activeSessionLabel}
         mode="agent"
         agent={agent}
         backendUrl={backendUrl}

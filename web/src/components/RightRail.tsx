@@ -1,23 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { Icon } from '@/components/Icon'
-import { AddHostDialog } from '@/components/workspace/AddHostDialog'
 import { NetworkTopologyPanel } from '@/components/workspace/NetworkTopologyPanel'
 import { useWorkspaceStore } from '@/hooks/useWorkspaceStore'
+import { useSidebarStore } from '@/hooks/useSidebarStore'
 import { closeTerminal, fetchTerminals, type TerminalSnapshot } from '@/lib/terminalApi'
-import { registerAddHostOpener } from '@/lib/rightRail'
 import type { WorkspaceNode } from '@/lib/workspaceApi'
 
-const OPEN_KEY = 'secbot-right-rail-open'
 type RailTab = 'nodes' | 'topology' | 'terminals'
-
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(OPEN_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
 
 function nodeIcon(kind: WorkspaceNode['kind']): string {
   if (kind === 'local') return 'monitor'
@@ -32,9 +22,8 @@ function statusDot(status: WorkspaceNode['status']): string {
 }
 
 export function RightRail() {
-  const [open, setOpen] = useState(readOpen)
+  const { rightOpen: open } = useSidebarStore()
   const [tab, setTab] = useState<RailTab>('nodes')
-  const [hostOpen, setHostOpen] = useState(false)
   const [terminals, setTerminals] = useState<TerminalSnapshot[]>([])
   const [terminalError, setTerminalError] = useState('')
   const [selectedTerminal, setSelectedTerminal] = useState<string | null>(null)
@@ -43,23 +32,6 @@ export function RightRail() {
   const nodes = workspaces.workspaces.flatMap((workspace) => workspace.nodes)
   const selectedNode =
     nodes.find((node) => node.id === workspaces.activeNodeId) ?? nodes[0] ?? null
-
-  useEffect(() => {
-    registerAddHostOpener(() => {
-      setOpen(true)
-      setTab('nodes')
-      setHostOpen(true)
-    })
-    return () => registerAddHostOpener(null)
-  }, [])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(OPEN_KEY, open ? '1' : '0')
-    } catch {
-      /* ignore */
-    }
-  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -97,8 +69,12 @@ export function RightRail() {
   return (
     <div className="flex h-full shrink-0">
       <aside
-        className={`flex h-full shrink-0 flex-col overflow-hidden border-l border-border bg-bg transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          open ? 'w-[22rem]' : 'w-10'
+        id="node-sidebar"
+        aria-label="节点与终端"
+        aria-hidden={!open}
+        inert={!open}
+        className={`flex h-full shrink-0 flex-col overflow-hidden border-border bg-bg transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          open ? 'w-[22rem] border-l' : 'w-0 border-l-0'
         }`}
       >
         <div className={`flex h-10 shrink-0 items-center border-b border-border ${open ? 'gap-1 px-1.5' : 'justify-center'}`}>
@@ -120,7 +96,7 @@ export function RightRail() {
           ) : null}
           <button
             type="button"
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => useSidebarStore.setRightOpen(false)}
             className={`${open ? 'ml-auto' : ''} rounded-md p-1.5 text-text-dim hover:bg-hover hover:text-text`}
             title={open ? '收起侧栏' : '展开节点 / 终端'}
             aria-label={open ? '收起右侧栏' : '展开右侧栏'}
@@ -132,18 +108,6 @@ export function RightRail() {
 
         {open && tab === 'nodes' ? (
           <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-text-dim">
-                {workspaces.active?.name ?? '工作空间'}
-              </div>
-              <button
-                type="button"
-                onClick={() => setHostOpen(true)}
-                className="font-mono text-[11px] text-primary hover:brightness-110"
-              >
-                添加主机
-              </button>
-            </div>
             {nodes.length === 0 ? (
               <div className="px-1 font-mono text-xs text-text-dim">还没有主机节点。</div>
             ) : (
@@ -283,13 +247,6 @@ export function RightRail() {
           </div>
         ) : null}
       </aside>
-
-      {hostOpen ? (
-        <AddHostDialog
-          onClose={() => setHostOpen(false)}
-          onSubmit={(body) => workspaces.addNode(workspaces.activeId, body).then(() => undefined)}
-        />
-      ) : null}
     </div>
   )
 }

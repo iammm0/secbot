@@ -1,32 +1,20 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { nanoid } from 'nanoid'
 import { Icon } from '@/components/Icon'
-import { CreateWorkspaceDialog } from '@/components/workspace/CreateWorkspaceDialog'
 import { useSessionStore, type SessionEntry } from '@/hooks/useSessionStore'
-import { sessionBelongsToWorkspace, useWorkspaceStore } from '@/hooks/useWorkspaceStore'
+import { useWorkspaceStore } from '@/hooks/useWorkspaceStore'
+import { useSidebarStore } from '@/hooks/useSidebarStore'
 import { fetchChatSessions } from '@/lib/chatApi'
-import { DEFAULT_WORKSPACE_ID, type Workspace } from '@/lib/workspaceApi'
-import { requestAddHost } from '@/lib/rightRail'
-import { emitOpenSettings } from '@/lib/slashCommands'
 
-interface Props {
-  onClear?: () => void
-}
-
-function collapseIfMobile(setCollapsed: (value: boolean) => void) {
+function collapseIfMobile() {
   if (window.matchMedia('(max-width: 767px)').matches) {
-    setCollapsed(true)
+    useSidebarStore.setLeftOpen(false)
   }
 }
 
-export function Sidebar({ onClear }: Props) {
-  const [collapsed, setCollapsed] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false,
-  )
-  const [workspaceOpen, setWorkspaceOpen] = useState(false)
-  const [chatOpen, setChatOpen] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
+export function Sidebar() {
+  const { leftOpen } = useSidebarStore()
   const navigate = useNavigate()
   const params = useParams({ strict: false }) as { id?: string }
   const { sessions, addSession, removeSession, renameSession, reorderSessions, hydrateFromServer } = useSessionStore()
@@ -41,343 +29,81 @@ export function Sidebar({ onClear }: Props) {
       .catch(() => {
         /* sidebar still works from local cache */
       })
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [hydrateFromServer])
 
-  const labelReveal = collapsed
-    ? 'max-w-0 opacity-0'
-    : 'max-w-[10rem] opacity-100 delay-100'
-  const labelMotion = `overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${labelReveal}`
-
-  const workspaceSessions = sessions.filter((session) =>
-    sessionBelongsToWorkspace(session.id, workspaces.activeId, workspaces.sessionWorkspace),
-  )
-  const currentSession = workspaceSessions.find((session) => session.id === params.id)
-
-  const newChat = async () => {
+  const newChat = () => {
     const id = nanoid(10)
     addSession(id)
-    try {
-      await workspaces.bindSession(id, workspaces.activeId)
-    } catch {
-      /* chat still opens locally */
-    }
-    navigate({ to: '/session/$id', params: { id } })
-    collapseIfMobile(setCollapsed)
-    setChatOpen(false)
+    void workspaces.bindSession(id).catch(() => { /* chat still opens locally */ })
+    void navigate({ to: '/session/$id', params: { id } })
+    collapseIfMobile()
   }
 
   const selectSession = (id: string) => {
-    navigate({ to: '/session/$id', params: { id } })
-    collapseIfMobile(setCollapsed)
-    setChatOpen(false)
+    const workspaceId = workspaces.sessionWorkspace.get(id)
+    if (workspaceId) workspaces.setActiveId(workspaceId)
+    void navigate({ to: '/session/$id', params: { id } })
+    collapseIfMobile()
   }
 
   const handleRemoveSession = (id: string) => {
-    const remaining = workspaceSessions.filter((session) => session.id !== id)
+    const remaining = sessions.filter((session) => session.id !== id)
     removeSession(id)
     if (params.id === id) {
-      if (remaining[0]) {
-        navigate({ to: '/session/$id', params: { id: remaining[0].id } })
-      } else {
-        navigate({ to: '/' })
-      }
+      if (remaining[0]) selectSession(remaining[0].id)
+      else void navigate({ to: '/' })
     }
-  }
-
-  const selectWorkspace = (workspace: Workspace) => {
-    workspaces.setActiveId(workspace.id)
-    setWorkspaceOpen(false)
-    const stillVisible = params.id
-      ? sessionBelongsToWorkspace(params.id, workspace.id, workspaces.sessionWorkspace)
-      : false
-    if (!stillVisible) navigate({ to: '/' })
-    collapseIfMobile(setCollapsed)
   }
 
   return (
     <>
-      <button
-        onClick={() => setCollapsed(false)}
-        className={`fixed top-3 left-3 z-40 rounded border border-border bg-bg/90 p-2 text-text-dim transition-opacity duration-200 hover:text-text md:hidden ${
-          collapsed ? 'opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-        aria-label="打开侧边栏"
-      >
-        <Icon name="menu" />
-      </button>
-
-      <div
-        className={`fixed inset-0 z-40 bg-overlay transition-opacity duration-300 md:hidden ${
-          collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'
-        }`}
-        onClick={() => setCollapsed(true)}
-      />
-
-      <aside
-        className={`fixed z-50 flex h-full flex-col overflow-hidden border-r border-border bg-bg/95 backdrop-blur-sm transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:relative md:bg-bg/80 md:backdrop-blur-none ${
-          collapsed
-            ? 'w-64 -translate-x-full md:w-12 md:translate-x-0'
-            : 'w-64 translate-x-0'
-        }`}
-      >
-        <div className={`flex items-center border-b border-border px-3 py-2.5 ${collapsed ? 'justify-center px-1' : 'justify-end'}`}>
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            className="shrink-0 text-text-dim transition-colors duration-200 hover:text-text"
-            aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
-          >
-            <span
-              className={`inline-flex transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                collapsed ? '' : 'rotate-180'
-              }`}
-            >
-              <Icon name="arrow-right-02" />
-            </span>
-          </button>
-        </div>
-
-        <div className={`space-y-1 px-2 pt-2 ${collapsed ? 'px-1' : ''}`}>
-          <SwitcherButton
-            collapsed={collapsed}
-            open={workspaceOpen}
-            icon="folder-2"
-            label={workspaces.active?.name ?? '本机'}
-            ariaLabel="切换工作空间"
-            onToggle={() => {
-              setChatOpen(false)
-              setWorkspaceOpen((value) => !value)
-            }}
-            onClose={() => setWorkspaceOpen(false)}
-          >
-            {workspaces.workspaces.map((workspace) => (
-              <MenuItem
-                key={workspace.id}
-                active={workspace.id === workspaces.activeId}
-                onClick={() => selectWorkspace(workspace)}
-              >
-                <Icon name="folder-2" size={14} />
-                <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
-                {workspace.id === DEFAULT_WORKSPACE_ID ? (
-                  <span className="text-[10px] text-text-dim">默认</span>
-                ) : null}
-              </MenuItem>
-            ))}
-            <div className="my-1 border-t border-border" />
-            <MenuItem onClick={() => { setWorkspaceOpen(false); setCreateOpen(true) }}>
-              <Icon name="add" size={14} />
-              新建工作空间
-            </MenuItem>
-            <MenuItem onClick={() => { setWorkspaceOpen(false); requestAddHost() }}>
-              <Icon name="monitor" size={14} />
-              添加主机节点
-            </MenuItem>
-            {workspaces.active && workspaces.active.id !== DEFAULT_WORKSPACE_ID ? (
-              <MenuItem
-                danger
-                onClick={() => {
-                  setWorkspaceOpen(false)
-                  void workspaces.remove(workspaces.activeId)
-                }}
-              >
-                <Icon name="close-circle" size={14} />
-                删除当前工作空间
-              </MenuItem>
-            ) : null}
-          </SwitcherButton>
-
-          <SwitcherButton
-            collapsed={collapsed}
-            open={chatOpen}
-            icon="message-text"
-            label={currentSession?.label ?? '选择对话'}
-            ariaLabel="切换对话"
-            onToggle={() => {
-              setWorkspaceOpen(false)
-              setChatOpen((value) => !value)
-            }}
-            onClose={() => setChatOpen(false)}
-          >
-            <MenuItem onClick={() => void newChat()}>
-              <Icon name="add" size={14} />
-              新对话
-            </MenuItem>
-            {workspaceSessions.length > 0 ? <div className="my-1 border-t border-border" /> : null}
-            {workspaceSessions.map((session) => (
-              <MenuItem
-                key={session.id}
-                active={session.id === params.id}
-                onClick={() => selectSession(session.id)}
-              >
-                <span className="min-w-0 flex-1 truncate">{session.label}</span>
-              </MenuItem>
-            ))}
-          </SwitcherButton>
-        </div>
-
-        <button
-          onClick={() => void newChat()}
-          className="mx-2 mt-2 flex items-center justify-center gap-1 truncate rounded border border-primary/30 px-2 py-1.5 font-mono text-xs text-primary transition-colors duration-200 hover:bg-primary/10"
-        >
-          <Icon name="add" className="shrink-0" />
-          <span className={labelMotion}>新对话</span>
-        </button>
-
-        <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-1">
-          {workspaceSessions.map((s) => (
-            <SessionRow
-              key={s.id}
-              session={s}
-              active={s.id === params.id}
-              collapsed={collapsed}
-              labelMotion={labelMotion}
-              onSelect={selectSession}
-              onRename={renameSession}
-              onRemove={handleRemoveSession}
-              onReorder={reorderSessions}
-            />
-          ))}
-        </div>
-
-        <div className="flex h-10 shrink-0 items-center border-t border-border px-2">
-          <button
-            onClick={() => {
-              emitOpenSettings('model')
-              collapseIfMobile(setCollapsed)
-            }}
-            className="flex h-8 w-full items-center gap-2 rounded px-2 text-xs text-text-dim transition-colors duration-200 hover:bg-hover hover:text-text"
-            title="设置"
-          >
-            <Icon name="setting-2" className="shrink-0" />
-            <span className={labelMotion}>设置</span>
-          </button>
-          {onClear && (
-            <button
-              onClick={onClear}
-              className={`ml-1 shrink-0 rounded px-2 py-1 text-xs text-text-dim transition-[colors,opacity] duration-200 hover:bg-hover hover:text-text ${
-                collapsed ? 'pointer-events-none w-0 overflow-hidden p-0 opacity-0' : 'opacity-100'
-              }`}
-            >
-              清空
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {createOpen ? (
-        <CreateWorkspaceDialog
-          onClose={() => setCreateOpen(false)}
-          onCreate={(name) => workspaces.create(name).then(() => undefined)}
+      {leftOpen ? (
+        <div
+          className="fixed inset-x-0 bottom-0 top-11 z-40 bg-overlay md:hidden"
+          onClick={() => useSidebarStore.setLeftOpen(false)}
         />
       ) : null}
-    </>
-  )
-}
-
-function SwitcherButton({
-  collapsed,
-  open,
-  icon,
-  label,
-  ariaLabel,
-  onToggle,
-  onClose,
-  children,
-}: {
-  collapsed: boolean
-  open: boolean
-  icon: string
-  label: string
-  ariaLabel: string
-  onToggle: () => void
-  onClose: () => void
-  children: ReactNode
-}) {
-  const rootRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) onClose()
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('mousedown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, onClose])
-
-  return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        className={`flex w-full items-center rounded px-2 py-1.5 text-xs text-text-dim transition-colors hover:bg-hover hover:text-text ${
-          collapsed ? 'justify-center' : 'gap-2'
+      <aside
+        id="chat-sidebar"
+        aria-label="对话列表"
+        aria-hidden={!leftOpen}
+        inert={!leftOpen}
+        className={`fixed bottom-0 top-11 z-50 flex shrink-0 flex-col overflow-hidden border-border bg-bg/95 backdrop-blur-sm transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:relative md:inset-auto md:h-full md:bg-bg/80 md:backdrop-blur-none ${
+          leftOpen ? 'w-64 translate-x-0 border-r' : 'w-0 -translate-x-full border-r-0'
         }`}
       >
-        <Icon name={icon} size={14} className="shrink-0" />
-        {!collapsed ? (
-          <>
-            <span className="min-w-0 flex-1 truncate text-left font-mono">{label}</span>
-            <Icon
-              name="arrow-down-01"
-              size={12}
-              className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-            />
-          </>
-        ) : null}
-      </button>
-      {!collapsed && open ? (
-        <div className="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-xl">
-          {children}
+        <div className="flex h-full w-64 min-w-64 flex-col">
+          <button
+            type="button"
+            onClick={newChat}
+            className="mx-2 mt-3 flex items-center justify-center gap-1 rounded border border-primary/30 px-2 py-1.5 font-mono text-xs text-primary transition-colors duration-200 hover:bg-primary/10"
+          >
+            <Icon name="add" className="shrink-0" />
+            新建对话
+          </button>
+          <div className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-1 pb-2">
+            {sessions.map((session) => (
+              <SessionRow
+                key={session.id}
+                session={session}
+                active={session.id === params.id}
+                onSelect={selectSession}
+                onRename={renameSession}
+                onRemove={handleRemoveSession}
+                onReorder={reorderSessions}
+              />
+            ))}
+          </div>
         </div>
-      ) : null}
-    </div>
-  )
-}
-
-function MenuItem({
-  children,
-  onClick,
-  active = false,
-  danger = false,
-}: {
-  children: ReactNode
-  onClick: () => void
-  active?: boolean
-  danger?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs ${
-        danger
-          ? 'text-error hover:bg-error/10'
-          : active
-            ? 'bg-primary/10 text-primary'
-            : 'text-text-dim hover:bg-hover hover:text-text'
-      }`}
-    >
-      {children}
-    </button>
+      </aside>
+    </>
   )
 }
 
 function SessionRow({
   session,
   active,
-  collapsed,
-  labelMotion,
   onSelect,
   onRename,
   onRemove,
@@ -385,8 +111,6 @@ function SessionRow({
 }: {
   session: SessionEntry
   active: boolean
-  collapsed: boolean
-  labelMotion: string
   onSelect: (id: string) => void
   onRename: (id: string, label: string) => void
   onRemove: (id: string) => void
@@ -418,9 +142,9 @@ function SessionRow({
 
   return (
     <div
-      draggable={!collapsed && !editing}
+      draggable={!editing}
       onDragStart={(event) => {
-        if (collapsed || editing) {
+        if (editing) {
           event.preventDefault()
           return
         }
@@ -433,7 +157,7 @@ function SessionRow({
         setDragOver(false)
       }}
       onDragOver={(event) => {
-        if (collapsed || editing) return
+        if (editing) return
         event.preventDefault()
         event.dataTransfer.dropEffect = 'move'
         setDragOver(true)
@@ -445,9 +169,7 @@ function SessionRow({
         const draggedId = event.dataTransfer.getData('text/plain')
         if (draggedId) onReorder(draggedId, session.id)
       }}
-      className={`group flex cursor-pointer items-center rounded px-2 py-1.5 font-mono text-xs transition-colors duration-200 ${
-        collapsed ? 'justify-center' : 'gap-1'
-      } ${
+      className={`group flex cursor-pointer items-center rounded px-2 py-1.5 font-mono text-xs transition-colors duration-200 gap-1 ${
         active
           ? 'bg-primary/10 text-primary'
           : 'text-text-dim hover:bg-hover hover:text-text'
@@ -456,29 +178,19 @@ function SessionRow({
         if (!editing) onSelect(session.id)
       }}
       onDoubleClick={(event) => {
-        if (collapsed) return
         event.stopPropagation()
         setDraft(session.label)
         setEditing(true)
       }}
     >
-      {!collapsed ? (
-        <span
-          className="shrink-0 cursor-grab text-text-dim opacity-0 transition-opacity group-hover:opacity-70 active:cursor-grabbing"
-          title="拖动排序"
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          <Icon name="row-vertical" size={12} />
-        </span>
-      ) : null}
       <span
-        className={`shrink-0 text-center transition-opacity duration-200 ${
-          collapsed ? 'opacity-100' : 'w-0 overflow-hidden opacity-0'
-        }`}
+        className="shrink-0 cursor-grab text-text-dim opacity-0 transition-opacity group-hover:opacity-70 active:cursor-grabbing"
+        title="拖动排序"
+        onMouseDown={(event) => event.stopPropagation()}
       >
-        <Icon name="message-text" size={14} />
+        <Icon name="row-vertical" size={12} />
       </span>
-      {editing && !collapsed ? (
+      {editing ? (
         <input
           ref={inputRef}
           value={draft}
@@ -498,11 +210,11 @@ function SessionRow({
           className="min-w-0 flex-1 rounded border border-primary/40 bg-bg px-1.5 py-0.5 text-xs text-text outline-none"
         />
       ) : (
-        <span className={`flex-1 truncate ${labelMotion}`} title="双击重命名">
+        <span className="min-w-0 flex-1 truncate" title="双击重命名">
           {session.label}
         </span>
       )}
-      {!collapsed && !editing ? (
+      {!editing ? (
         <button
           type="button"
           onClick={(event) => {
@@ -523,11 +235,7 @@ function SessionRow({
           event.stopPropagation()
           onRemove(session.id)
         }}
-        className={`text-error transition-opacity duration-200 hover:text-error/80 ${
-          collapsed
-            ? 'pointer-events-none w-0 overflow-hidden opacity-0'
-            : 'opacity-0 group-hover:opacity-100'
-        }`}
+        className="text-error opacity-0 transition-opacity duration-200 hover:text-error/80 group-hover:opacity-100 focus:opacity-100"
         aria-label="删除会话"
         title="删除"
       >

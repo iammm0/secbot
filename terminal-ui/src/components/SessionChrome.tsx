@@ -72,7 +72,6 @@ function phaseLabel(streaming: boolean, paused?: boolean, phase?: string, detail
 }
 
 interface TopStatusBarProps {
-  sessionLabel: string;
   mode: string;
   agent: string;
   backendUrl: string;
@@ -85,7 +84,6 @@ interface TopStatusBarProps {
 }
 
 export function TopStatusBar({
-  sessionLabel,
   mode,
   agent,
   backendUrl,
@@ -113,14 +111,8 @@ export function TopStatusBar({
     >
       <Box flexShrink={1} minWidth={0}>
         <Text wrap="truncate">
-          <Text color={theme.success} bold>
-            SECBOT
-          </Text>
-          <Text color={theme.textMuted}> </Text>
-          <Text color={theme.secondary}>{sessionLabel}</Text>
           <Text color={theme.textMuted}>
-            {' '}
-            · {mode} · {agent}
+            {mode} · {agent}
           </Text>
         </Text>
       </Box>
