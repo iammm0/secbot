@@ -47,6 +47,9 @@ describe('ChatService QA routing', () => {
       getConversations: vi.fn().mockReturnValue([]),
       getLatestConversation: vi.fn().mockReturnValue(null),
       bindWorkspaceSession: vi.fn(),
+      saveSessionContextUsage: vi.fn(),
+      getSessionContextUsage: vi.fn().mockReturnValue(null),
+      getConversationHistoryPage: vi.fn().mockReturnValue({ conversations: [] }),
     };
     const preferences = {
       getCustomInstructions: vi.fn().mockReturnValue(''),
@@ -103,6 +106,51 @@ describe('ChatService QA routing', () => {
       expect.any(Function),
     );
     expect(events.some((item) => item.event === 'response')).toBe(true);
+    const database = (service as unknown as { databaseService: {
+      saveConversation: ReturnType<typeof vi.fn>;
+      saveSessionContextUsage: ReturnType<typeof vi.fn>;
+    } }).databaseService;
+    const saved = JSON.parse(database.saveSessionContextUsage.mock.calls[0][1]);
+    expect(saved.model).toBe('test-model');
+    expect(saved.checkpoints).toHaveLength(1);
+    expect(saved.checkpoints[0].stage).toBe('context_build');
+    const turn = JSON.parse(database.saveConversation.mock.calls[0][0].metadata);
+    expect(turn.contextUsage).toEqual(saved);
+    expect(events.find((item) => item.event === 'context_usage')?.data.checkpoints).toEqual(saved.checkpoints);
+  });
+
+  it('returns session statistics even without messages after an interrupted turn', () => {
+    const service = createService();
+    const database = (service as unknown as { databaseService: {
+      getSessionContextUsage: ReturnType<typeof vi.fn>;
+    } }).databaseService;
+    database.getSessionContextUsage.mockReturnValue(JSON.stringify({ usedTokens: 42 }));
+    expect(service.getPersistedSessionHistory('s1', {})).toMatchObject({
+      conversations: [], contextUsage: { usedTokens: 42 },
+    });
+    database.getSessionContextUsage.mockReturnValue('{invalid');
+    expect(service.getPersistedSessionHistory('s1', {}).contextUsage).toBeNull();
+  });
+
+  it('keeps phase checkpoints separate across turns and sessions', async () => {
+    const service = createService();
+    Object.assign(service, {
+      qaAgent: { answerAdaptive: vi.fn().mockResolvedValue('answer') },
+      intentRouter: { classify: vi.fn().mockResolvedValue({
+        intent: 'qa', confidence: 1, needsExplore: false, needsReport: false, focus: [],
+      }) },
+    });
+    const database = (service as unknown as { databaseService: {
+      saveConversation: ReturnType<typeof vi.fn>;
+      saveSessionContextUsage: ReturnType<typeof vi.fn>;
+    } }).databaseService;
+    await service.handleMessage({ message: 'first', session_id: 's1', mode: 'agent', agent: 'hackbot' });
+    await service.handleMessage({ message: 'second', session_id: 's1', mode: 'agent', agent: 'hackbot' });
+    await service.handleMessage({ message: 'other', session_id: 's2', mode: 'agent', agent: 'hackbot' });
+    expect(database.saveSessionContextUsage.mock.calls.map(([id]) => id)).toEqual(['s1', 's1', 's2']);
+    for (const [turn] of database.saveConversation.mock.calls) {
+      expect(JSON.parse(turn.metadata).contextUsage.checkpoints).toHaveLength(1);
+    }
   });
 
   it('uses answerAdaptive for routed QA sync requests', async () => {

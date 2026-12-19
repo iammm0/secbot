@@ -4,6 +4,8 @@ import type { ChatMessage } from '../../common/types';
 import type { LLMProvider } from '../../common/llm/llm.interface';
 import type { ToolProgressCallback, ToolResult } from '../tools/core/base-tool';
 import { recordActionAudit, summarizeForAudit } from './action-audit';
+import { approxTokens, computePromptBudget, getModelWindow } from './model-context-window';
+import { mergeUsageParts, sumPartTokens, usagePart, type ContextUsagePart } from './context-usage';
 
 export type TraceKind = 'stage' | 'llm' | 'tool';
 
@@ -110,6 +112,31 @@ export class WorkflowTracer {
       this.fail(span, error);
       throw error;
     }
+  }
+
+  recordPromptUsage(messages: ChatMessage[], model?: string): void {
+    const runningStages = this.spans.filter((span) => span.kind === 'stage' && span.status === 'running');
+    const stage = runningStages[runningStages.length - 1]?.name ?? 'conversational';
+    const window = getModelWindow(model);
+    // Estimate the complete prompt at each call, including accumulated tool observations.
+    const parts = mergeUsageParts(messages.map((message, index) => usagePart(
+      message.role === 'system' ? 'system' : index === messages.length - 1 && message.role === 'user' ? 'user' : 'conversation',
+      approxTokens(message.content),
+    )).filter((part): part is ContextUsagePart => part != null));
+    const used = sumPartTokens(parts);
+    this.emit('context_usage', {
+      model: model ?? null,
+      context_window: window.context,
+      prompt_budget: computePromptBudget(window),
+      reserved_tokens: window.reserveForOutput + window.reserveForSystem,
+      used_tokens: used,
+      ratio: Math.min(1, used / window.context),
+      focus: [],
+      pinned: 0,
+      parts,
+      stage,
+      updated_at: Date.now(),
+    });
   }
 
   finish(): WorkflowSpan[] {
@@ -312,6 +339,7 @@ class TracedLlm implements LLMProvider {
   ): Promise<string> {
     const tracer = getWorkflowTracer();
     if (!tracer) return fn();
+    tracer.recordPromptUsage(messages, this.model);
     const chars = messages.reduce((sum, item) => sum + item.content.length, 0);
     const span = tracer.start('llm', mode, this.model ?? 'unknown', {
       messages: messages.length,

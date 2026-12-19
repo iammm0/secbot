@@ -1,4 +1,5 @@
 import type { PausedTaskSnapshot } from '../../common/types';
+import type { ContextUsageSnapshot } from './context-usage';
 
 export interface SlimTimelineItem {
   id?: string;
@@ -14,6 +15,7 @@ export interface ConversationTurnMeta {
   title?: string;
   paused?: PausedTaskSnapshot | null;
   timeline?: SlimTimelineItem[];
+  contextUsage?: ContextUsageSnapshot | null;
 }
 
 export function parseConversationMeta(raw?: string | null): ConversationTurnMeta {
@@ -36,6 +38,9 @@ export function parseConversationMeta(raw?: string | null): ConversationTurnMeta
       ...(title ? { title } : {}),
       ...(timeline ? { timeline } : {}),
       ...(paused !== undefined ? { paused } : {}),
+      ...(obj.contextUsage && typeof obj.contextUsage === 'object'
+        ? { contextUsage: obj.contextUsage as ContextUsageSnapshot }
+        : {}),
     };
   } catch {
     return {};
@@ -47,5 +52,6 @@ export function stringifyConversationMeta(meta: ConversationTurnMeta): string {
     title: meta.title ?? '',
     paused: meta.paused ?? null,
     timeline: (meta.timeline ?? []).slice(0, 40),
+    contextUsage: meta.contextUsage ?? null,
   });
 }

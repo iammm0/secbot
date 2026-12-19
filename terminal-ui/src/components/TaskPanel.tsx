@@ -1,4 +1,5 @@
 import React from "react";
+import { contextStageLabel } from "../chat/contextUsage.js";
 import { Box, Text } from "ink";
 import { useTheme } from "../contexts/ThemeContext.js";
 import {
@@ -271,6 +272,14 @@ export function TaskPanel({ snapshot, width }: TaskPanelProps) {
           {(usage.parts ?? []).slice(0, 8).map((part) => (
             <Text key={part.id} color={theme.textMuted} dimColor wrap="truncate">
               {part.label} {formatTokenCount(part.tokens)}
+            </Text>
+          ))}
+          {(usage.checkpoints?.length ?? 0) > 0 ? (
+            <Text color={theme.secondary} wrap="truncate">阶段快照（估算）</Text>
+          ) : null}
+          {(usage.checkpoints ?? []).slice(-4).map((checkpoint, index) => (
+            <Text key={index} color={theme.textMuted} dimColor wrap="truncate">
+              {contextStageLabel(checkpoint.stage)} {formatTokenCount(checkpoint.usedTokens)}
             </Text>
           ))}
         </>

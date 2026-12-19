@@ -79,7 +79,7 @@ export interface ContextUsagePart {
   tokens: number
 }
 
-export interface ContextUsageSnapshot {
+export interface ContextUsageCheckpoint {
   model: string | null
   contextWindow: number
   promptBudget: number
@@ -90,6 +90,11 @@ export interface ContextUsageSnapshot {
   pinned: number
   parts: ContextUsagePart[]
   updatedAt: number
+  stage?: string
+}
+
+export interface ContextUsageSnapshot extends ContextUsageCheckpoint {
+  checkpoints?: ContextUsageCheckpoint[]
 }
 
 export interface StreamState {

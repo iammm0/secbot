@@ -20,6 +20,24 @@ export interface ContextUsagePart {
   tokens: number;
 }
 
+export interface ContextUsageCheckpoint {
+  model: string | null;
+  contextWindow: number;
+  promptBudget: number;
+  usedTokens: number;
+  reservedTokens: number;
+  ratio: number;
+  focus: string[];
+  pinned: number;
+  parts: ContextUsagePart[];
+  updatedAt: number;
+  stage?: string;
+}
+
+export interface ContextUsageSnapshot extends ContextUsageCheckpoint {
+  checkpoints?: ContextUsageCheckpoint[];
+}
+
 export const CONTEXT_PART_LABELS: Record<ContextPartId, string> = {
   system: '系统提示',
   tools: '工具定义',

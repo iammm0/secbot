@@ -1,6 +1,7 @@
 import { API_BASE_URL } from './constants'
 import { unwrapData } from './api'
-import type { HistoryItem, StreamState } from './types'
+import { latestContextUsage, parseContextUsage } from './contextUsage'
+import type { ContextUsageSnapshot, HistoryItem, StreamState } from './types'
 
 export interface PersistedConversationRecord {
   id?: number
@@ -30,6 +31,7 @@ export interface PersistedChatSessionsResponse {
 }
 
 export interface PersistedChatSessionHistoryResponse {
+  contextUsage?: ContextUsageSnapshot | null;
   sessionId: string
   conversations: PersistedConversationRecord[]
   total: number
@@ -132,7 +134,7 @@ export function isTitleOnlyPlaceholder(record: PersistedConversationRecord): boo
 export function conversationToHistoryItem(record: PersistedConversationRecord): HistoryItem {
   const timestamp = Date.parse(record.timestamp)
   const completedAt = Number.isFinite(timestamp) ? timestamp : Date.now()
-  let meta: { paused?: { originalMessage?: string } | null; timeline?: Array<{ id?: string; type?: string; title?: string; body?: string; tool?: string; planScope?: 'master' | 'adaptive'; todos?: Array<{ id?: string; content: string; status?: string }> }> } = {}
+  let meta: { contextUsage?: unknown; paused?: { originalMessage?: string } | null; timeline?: Array<{ id?: string; type?: string; title?: string; body?: string; tool?: string; planScope?: 'master' | 'adaptive'; todos?: Array<{ id?: string; content: string; status?: string }> }> } = {}
   try {
     meta = JSON.parse(record.metadata || '{}') as typeof meta
   } catch {
@@ -175,6 +177,7 @@ export function conversationToHistoryItem(record: PersistedConversationRecord): 
     paused,
     streamState: emptyStreamState({
       response: record.assistantMessage,
+      contextUsage: parseContextUsage(meta.contextUsage),
       timeline,
     }),
   }
@@ -187,7 +190,15 @@ function turnScore(item: HistoryItem): number {
 }
 
 function pickRicher(a: HistoryItem, b: HistoryItem): HistoryItem {
-  return turnScore(a) >= turnScore(b) ? a : b
+  const richer = turnScore(a) >= turnScore(b) ? a : b
+  const other = richer === a ? b : a
+  return {
+    ...richer,
+    streamState: {
+      ...richer.streamState,
+      contextUsage: latestContextUsage(richer.streamState.contextUsage, other.streamState.contextUsage),
+    },
+  }
 }
 
 /** Collapse near-duplicate turns (same user text within a few seconds). */

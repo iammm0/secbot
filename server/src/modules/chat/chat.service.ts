@@ -53,7 +53,7 @@ import {
   resolveConfirmRequest,
   resolveUserInputRequest,
 } from './human-input-bridge';
-import { usagePart, type ContextUsagePart } from './context-usage';
+import { usagePart, type ContextUsagePart, type ContextUsageSnapshot, type ContextUsageCheckpoint } from './context-usage';
 import { approxTokens } from './model-context-window';
 import { runWithWorkflowTracer, WorkflowTracer } from './workflow-trace';
 import { shouldSkipAdaptiveReplan } from '../../common/jev';
@@ -69,6 +69,7 @@ export class ChatService {
   private readonly agents: Record<string, SecurityReActAgent>;
   private sessions = new Map<string, Session>();
   private readonly sessionLocks = new Map<string, Promise<unknown>>();
+  private readonly turnContextUsage = new Map<string, ContextUsageSnapshot>();
   private readonly defaultSessionId = 'default';
 
   constructor(
@@ -99,10 +100,15 @@ export class ChatService {
     const sessionId = (body.session_id ?? '').trim() || this.defaultSessionId;
 
     const emit = (name: string, data: Record<string, unknown>) => {
+      if (name === 'context_usage') {
+        const snapshot = this.recordContextUsage(sessionId, data);
+        data = { ...data, checkpoints: snapshot.checkpoints, updated_at: snapshot.updatedAt };
+      }
       onSSEEvent?.(name, data);
     };
 
     return this.withSessionLock(sessionId, async () => {
+      this.turnContextUsage.delete(sessionId);
       const workspaceId = (body.workspace_id ?? '').trim();
       const nodeId = (body.node_id ?? '').trim();
       if (workspaceId) {
@@ -114,12 +120,16 @@ export class ChatService {
       }
       const target = this.executionRouter.resolve({ sessionId, workspaceId, nodeId });
       if (target.kind === 'secbot') {
-        return this.executionRouter.proxyChat(
-          target,
-          { ...body, agent: agentType },
-          emit,
-          abortSignal,
-        );
+        try {
+          return await this.executionRouter.proxyChat(
+            target,
+            { ...body, agent: agentType },
+            emit,
+            abortSignal,
+          );
+        } finally {
+          this.turnContextUsage.delete(sessionId);
+        }
       }
 
       return executionContext.run(target, async () => {
@@ -165,6 +175,7 @@ export class ChatService {
             return `错误：${mapped.message}`;
           } finally {
             tracer.finish();
+            this.turnContextUsage.delete(sessionId);
           }
         });
       });
@@ -645,7 +656,14 @@ export class ChatService {
   }
 
   getPersistedSessionHistory(sessionId: string, query: { limit?: number; offset?: number }) {
-    return this.databaseService.getConversationHistoryPage(sessionId, query);
+    const id = sessionId.trim() || this.defaultSessionId;
+    const page = this.databaseService.getConversationHistoryPage(id, query);
+    const raw = this.databaseService.getSessionContextUsage(id);
+    let contextUsage: ContextUsageSnapshot | null = null;
+    try {
+      contextUsage = raw ? JSON.parse(raw) as ContextUsageSnapshot : null;
+    } catch { /* older or damaged statistics must not prevent loading messages */ }
+    return { ...page, contextUsage };
   }
 
   editPersistedMessage(sessionId: string, body: EditChatMessageDto) {
@@ -680,6 +698,34 @@ export class ChatService {
   }
 
   // ------ helpers ------
+
+  private recordContextUsage(sessionId: string, data: Record<string, unknown>): ContextUsageSnapshot {
+    const checkpoint: ContextUsageCheckpoint = {
+      model: typeof data.model === 'string' ? data.model : null,
+      contextWindow: Number(data.context_window ?? 0),
+      promptBudget: Number(data.prompt_budget ?? 0),
+      usedTokens: Number(data.used_tokens ?? 0),
+      reservedTokens: Number(data.reserved_tokens ?? 0),
+      ratio: Number(data.ratio ?? 0),
+      focus: Array.isArray(data.focus) ? data.focus as string[] : [],
+      pinned: Number(data.pinned ?? 0),
+      parts: Array.isArray(data.parts) ? data.parts as ContextUsagePart[] : [],
+      updatedAt: Number(data.updated_at) || Date.now(),
+      stage: typeof data.stage === 'string' ? data.stage : 'context_build',
+    };
+    const previous = this.turnContextUsage.get(sessionId)?.checkpoints ?? [];
+    // Keep the first checkpoint and the latest 63 calls, including long ReAct runs.
+    const checkpoints = [...previous, checkpoint];
+    if (checkpoints.length > 64) checkpoints.splice(1, checkpoints.length - 64);
+    const snapshot = { ...checkpoint, checkpoints };
+    this.turnContextUsage.set(sessionId, snapshot);
+    try {
+      this.databaseService.saveSessionContextUsage(sessionId, JSON.stringify(snapshot));
+    } catch (error) {
+      console.error('Failed to save context usage:', error);
+    }
+    return snapshot;
+  }
 
   private buildIntentRouteArgs(args: {
     message: string;
@@ -987,6 +1033,7 @@ export class ChatService {
         metadata: stringifyConversationMeta({
           title,
           paused,
+          contextUsage: this.turnContextUsage.get(sessionId) ?? null,
           timeline: [
             ...(params.planTodos?.length
               ? [

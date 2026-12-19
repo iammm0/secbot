@@ -77,6 +77,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
   private initDatabase() {
     this.db.exec(`
+      CREATE TABLE IF NOT EXISTS chat_context_usage (
+        session_id TEXT PRIMARY KEY,
+        snapshot TEXT NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS conversations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         agent_type TEXT NOT NULL DEFAULT '',
@@ -437,8 +442,22 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
   deleteChatSession(sessionId: string): number {
     const deleted = this.deleteConversations({ sessionId });
+    this.db.prepare('DELETE FROM chat_context_usage WHERE session_id = ?').run(sessionId);
     this.unbindWorkspaceSession(sessionId);
     return deleted;
+  }
+
+  saveSessionContextUsage(sessionId: string, snapshot: string): void {
+    this.db.prepare(`
+      INSERT INTO chat_context_usage (session_id, snapshot) VALUES (?, ?)
+      ON CONFLICT(session_id) DO UPDATE SET snapshot = excluded.snapshot
+    `).run(sessionId, snapshot);
+  }
+
+  getSessionContextUsage(sessionId: string): string | null {
+    const row = this.db.prepare('SELECT snapshot FROM chat_context_usage WHERE session_id = ?')
+      .get(sessionId) as { snapshot: string } | undefined;
+    return row?.snapshot ?? null;
   }
 
   /* ---- UserConfig ---- */

@@ -115,7 +115,7 @@ export interface ContextUsagePart {
 }
 
 /** 当前上下文用量快照（每次后端 build context 后由 SSE 推送） */
-export interface ContextUsageSnapshot {
+export interface ContextUsageCheckpoint {
   /** 当前模型；null 时表示后端未识别 */
   model: string | null;
   /** 模型总上下文窗口（input + output） */
@@ -136,6 +136,11 @@ export interface ContextUsageSnapshot {
   parts: ContextUsagePart[];
   /** 上次更新时刻（Date.now()） */
   updatedAt: number;
+  stage?: string;
+}
+
+export interface ContextUsageSnapshot extends ContextUsageCheckpoint {
+  checkpoints?: ContextUsageCheckpoint[];
 }
 
 /** 流式状态：用于 UI 展示 */

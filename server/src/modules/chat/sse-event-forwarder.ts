@@ -203,5 +203,7 @@ export function emitContextUsage(
     focus: debug.focus,
     pinned: debug.pinned,
     parts,
+    stage: 'context_build',
+    updated_at: Date.now(),
   });
 }

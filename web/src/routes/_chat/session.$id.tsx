@@ -78,6 +78,7 @@ function SessionView() {
     paused,
     streamState,
     history,
+    contextUsage,
     sendMessage,
     editMessage,
     stopStream,
@@ -205,7 +206,7 @@ function SessionView() {
         phase={paused ? 'paused' : streamState?.phase}
         elapsedMs={taskElapsedMs}
         busy={streaming}
-        contextUsage={streamState?.contextUsage ?? null}
+        contextUsage={contextUsage}
       />
     </div>
     </ChatEditProvider>

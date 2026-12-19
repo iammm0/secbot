@@ -12,9 +12,9 @@ import {
 } from '@/lib/chatApi'
 import type { MessageEditTarget } from '@/lib/chatResubmit'
 import { getActiveNodeId, getActiveWorkspaceId } from '@/hooks/useWorkspaceStore'
-import { parseContextUsageParts } from '@/lib/formatTokens'
+import { latestContextUsage, parseContextUsage } from '@/lib/contextUsage'
 import { setTaskActivity } from '@/lib/taskActivity'
-import type { ChatMode, HitlPending, SSEEvent, StreamState, StreamTimelineItem, BrowserStep, HistoryItem } from '@/lib/types'
+import type { ContextUsageSnapshot, ChatMode, HitlPending, SSEEvent, StreamState, StreamTimelineItem, BrowserStep, HistoryItem } from '@/lib/types'
 import { formatElapsed } from '@/lib/formatElapsed'
 import { normalizeToolProgress, progressStatusLabel } from '@/lib/toolProgress'
 import { failureEnding, normalizePlanTodos, withPlanTodos, withSettledPlan } from '@/lib/planTodos'
@@ -126,6 +126,7 @@ export function useChat(sessionId: string) {
   const [paused, setPaused] = useState(false)
   const [streamState, setStreamStateRaw] = useState<StreamState>(initialStreamState)
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory(sessionId))
+  const [persistedContextUsage, setPersistedContextUsage] = useState<ContextUsageSnapshot | null>(null)
   const [taskElapsedMs, setTaskElapsedMs] = useState(0)
   const [hitlPending, setHitlPending] = useState<HitlPending | null>(null)
   const [hitlBusy, setHitlBusy] = useState(false)
@@ -206,6 +207,7 @@ export function useChat(sessionId: string) {
       try {
         const payload = await fetchSessionHistory(sessionId)
         if (cancelled) return
+        setPersistedContextUsage(parseContextUsage(payload.contextUsage))
         setHistory((prev) => {
           const remote = (payload.conversations ?? [])
             .filter((record) => !isTitleOnlyPlaceholder(record))
@@ -684,22 +686,8 @@ export function useChat(sessionId: string) {
             break
 
           case 'context_usage': {
-            const focusRaw = data.focus
-            const focus = Array.isArray(focusRaw) ? (focusRaw as unknown[]).filter((x): x is string => typeof x === 'string') : []
-            const rawRatio = Number(data.ratio ?? 0)
-            const ratio = Number.isFinite(rawRatio) && rawRatio >= 0 ? Math.min(1, rawRatio) : 0
-            const parts = parseContextUsageParts(data.parts)
-            setStreamState((s) => ({
-              ...s,
-              contextUsage: {
-                model: typeof data.model === 'string' ? data.model : null,
-                contextWindow: Number(data.context_window ?? 0),
-                promptBudget: Number(data.prompt_budget ?? 0),
-                usedTokens: Number(data.used_tokens ?? 0),
-                reservedTokens: Number(data.reserved_tokens ?? 0),
-                ratio, focus, pinned: Number(data.pinned ?? 0), parts, updatedAt: Date.now(),
-              },
-            }))
+            const usage = parseContextUsage(data)
+            if (usage) setStreamState((s) => ({ ...s, contextUsage: usage }))
             break
           }
 
@@ -1083,6 +1071,8 @@ export function useChat(sessionId: string) {
     paused,
     streamState,
     history,
+    contextUsage: latestContextUsage(streamState.contextUsage, persistedContextUsage,
+      ...history.map((item) => item.streamState.contextUsage)),
     sendMessage,
     editMessage,
     stopStream,

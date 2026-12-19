@@ -17,7 +17,7 @@ import { api } from "../api/api.js";
 import { connectSSE } from "../api/sse.js";
 import { TRANSIENT_TOOLS } from "./streamConstants.js";
 import { buildObservationBody } from "./toolObservation.js";
-import { parseContextUsageParts } from "./contextUsage.js";
+import { parseContextUsage } from "./contextUsage.js";
 import { failureEnding, normalizePlanTodos, withPlanTodos, withSettledPlan } from "./planTodos.js";
 import type {
   BrowserStep,
@@ -130,6 +130,7 @@ function createPersistedHistoryItem(
   const sentAt = completedAt;
   const paused = record.assistantMessage.trim() === "任务已暂停。发送消息即可从中断处继续原任务。";
   let meta: {
+    contextUsage?: unknown;
     timeline?: Array<{
       id?: string;
       type?: string;
@@ -184,6 +185,7 @@ function createPersistedHistoryItem(
     streamState: {
       ...initialStreamState,
       response: record.assistantMessage,
+      contextUsage: parseContextUsage(meta.contextUsage),
       timeline,
     },
   };
@@ -210,13 +212,18 @@ function isTitleOnlyPlaceholder(record: PersistedConversationRecord): boolean {
 
 function createPersistedSessionSnapshot(
   records: PersistedConversationRecord[],
+  persistedUsage?: unknown,
 ): ChatSessionSnapshot {
   const sortedRecords = records
     .filter((record) => !isTitleOnlyPlaceholder(record))
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+  const history = sortedRecords.map(createPersistedHistoryItem);
+  const usage = parseContextUsage(persistedUsage)
+    ?? [...history].reverse().find((item) => item.streamState.contextUsage)?.streamState.contextUsage
+    ?? null;
   return takeSnapshot(
-    sortedRecords.map(createPersistedHistoryItem),
-    resetStreamState(),
+    history,
+    { ...resetStreamState(), contextUsage: usage },
     "",
     0,
     0,
@@ -266,6 +273,7 @@ interface PersistedChatSessionsResponse {
 }
 
 interface PersistedChatSessionHistoryResponse {
+  contextUsage?: unknown;
   sessionId: string;
   conversations: PersistedConversationRecord[];
   total: number;
@@ -612,7 +620,7 @@ export function useChat() {
           `/api/chat/sessions/${encoded}/history?limit=100&offset=0`,
         );
         if (!Array.isArray(payload.conversations)) return;
-        const snapshot = createPersistedSessionSnapshot(payload.conversations);
+        const snapshot = createPersistedSessionSnapshot(payload.conversations, payload.contextUsage);
         bucketsRef.current.set(sessionId, snapshot);
         loadedPersistedHistoryRef.current.add(sessionId);
 
@@ -1220,33 +1228,8 @@ export function useChat() {
               }
 
               case "context_usage": {
-                const focusRaw = data.focus;
-                const focus = Array.isArray(focusRaw)
-                  ? (focusRaw as unknown[]).filter(
-                      (x): x is string => typeof x === "string",
-                    )
-                  : [];
-                const rawRatio = Number(data.ratio ?? 0);
-                const ratio =
-                  Number.isFinite(rawRatio) && rawRatio >= 0
-                    ? Math.min(1, rawRatio)
-                    : 0;
-                setStreamState((s) => ({
-                  ...s,
-                  contextUsage: {
-                    model:
-                      typeof data.model === "string" ? data.model : null,
-                    contextWindow: Number(data.context_window ?? 0),
-                    promptBudget: Number(data.prompt_budget ?? 0),
-                    usedTokens: Number(data.used_tokens ?? 0),
-                    reservedTokens: Number(data.reserved_tokens ?? 0),
-                    ratio,
-                    focus,
-                    pinned: Number(data.pinned ?? 0),
-                    parts: parseContextUsageParts(data.parts),
-                    updatedAt: Date.now(),
-                  },
-                }));
+                const usage = parseContextUsage(data);
+                if (usage) setStreamState((s) => ({ ...s, contextUsage: usage }));
                 break;
               }
 
