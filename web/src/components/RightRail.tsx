@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { Icon } from '@/components/Icon'
 import { AddHostDialog } from '@/components/workspace/AddHostDialog'
-import { NodeSurfacePanel } from '@/components/workspace/NodeSurfacePanel'
+import { NetworkTopologyPanel } from '@/components/workspace/NetworkTopologyPanel'
 import { useWorkspaceStore } from '@/hooks/useWorkspaceStore'
 import { closeTerminal, fetchTerminals, type TerminalSnapshot } from '@/lib/terminalApi'
 import { registerAddHostOpener } from '@/lib/rightRail'
@@ -40,7 +40,7 @@ export function RightRail() {
   const [selectedTerminal, setSelectedTerminal] = useState<string | null>(null)
   const workspaces = useWorkspaceStore()
   const params = useParams({ strict: false }) as { id?: string }
-  const nodes = workspaces.active?.nodes ?? []
+  const nodes = workspaces.workspaces.flatMap((workspace) => workspace.nodes)
   const selectedNode =
     nodes.find((node) => node.id === workspaces.activeNodeId) ?? nodes[0] ?? null
 
@@ -87,8 +87,9 @@ export function RightRail() {
   }, [open])
 
   const selectNode = (node: WorkspaceNode) => {
-    workspaces.setActiveNodeId(node.id)
-    if (params.id) void workspaces.bindSession(params.id, workspaces.activeId, node.id)
+    workspaces.setActiveId(node.workspaceId)
+    workspaces.setActiveNodeId(node.id, node.workspaceId)
+    if (params.id) void workspaces.bindSession(params.id, node.workspaceId, node.id)
   }
 
   const activeTerminal = terminals.find((item) => item.session_id === selectedTerminal) ?? null
@@ -193,7 +194,7 @@ export function RightRail() {
                           className="shrink-0 rounded p-1 hover:bg-hover hover:text-text"
                           title="重新连接"
                           aria-label={`重新连接 ${node.name}`}
-                          onClick={() => void workspaces.connectNode(workspaces.activeId, node.id)}
+                          onClick={() => void workspaces.connectNode(node.workspaceId, node.id)}
                         >
                           <Icon name="link" size={14} />
                         </button>
@@ -202,7 +203,7 @@ export function RightRail() {
                           className="shrink-0 rounded p-1 text-text-dim hover:bg-hover hover:text-error"
                           title="移除节点"
                           aria-label={`移除 ${node.name}`}
-                          onClick={() => void workspaces.removeNode(workspaces.activeId, node.id)}
+                          onClick={() => void workspaces.removeNode(node.workspaceId, node.id)}
                         >
                           <Icon name="close-circle" size={14} />
                         </button>
@@ -216,18 +217,15 @@ export function RightRail() {
         ) : null}
 
         {open && tab === 'topology' ? (
-          <div className="min-h-0 flex-1">
-            {selectedNode ? (
-              <NodeSurfacePanel
-                embedded
-                workspaceId={workspaces.activeId}
-                node={selectedNode}
-                onProbed={() => void workspaces.refresh()}
-              />
-            ) : (
-              <div className="px-3 py-4 font-mono text-xs text-text-dim">先在「节点」里选择一台主机。</div>
-            )}
-          </div>
+          <NetworkTopologyPanel
+            workspaceId={selectedNode?.workspaceId ?? workspaces.activeId}
+            nodes={nodes}
+            selectedNode={selectedNode}
+            loading={workspaces.loading}
+            error={workspaces.error}
+            onSelect={selectNode}
+            onProbed={() => void workspaces.refresh()}
+          />
         ) : null}
 
         {open && tab === 'terminals' ? (

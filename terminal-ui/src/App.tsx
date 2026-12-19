@@ -21,6 +21,7 @@ import { RestResultDialog } from './components/RestResultDialog.js';
 import { AgentSelectDialog } from './components/AgentSelectDialog.js';
 import { SessionSelectDialog } from './components/SessionSelectDialog.js';
 import { ToolsDialog } from './components/ToolsDialog.js';
+import { TopologyDialog } from './components/TopologyDialog.js';
 import { NodesConfigDialog } from './components/NodesConfigDialog.js';
 import { HELP_TOOLS_TEXT } from './slash/slash.js';
 import { HomeView } from './views/HomeView.js';
@@ -261,6 +262,16 @@ export function App({ columns: propsColumns, rows: propsRows }: AppProps) {
               fetchContent={readRecentRuntimeLogs}
             />
           );
+        },
+      }),
+      register({
+        title: '网络拓扑（节点与详情）',
+        value: '/topology',
+        category: 'REST',
+        slash: '/topology',
+        onSelect: ({ close }) => {
+          close();
+          dialog.replace(<TopologyDialog />);
         },
       }),
       register({
