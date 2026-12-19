@@ -1,6 +1,6 @@
 {
-  "version": "0.0.12-beta",
+  "version": "0.0.12",
   "tagPrefix": "desktop-app-v",
-  "releaseTag": "desktop-app-v0.0.12-beta",
+  "releaseTag": "desktop-app-v0.0.12",
   "githubRepo": "iammm0/secbot"
 }

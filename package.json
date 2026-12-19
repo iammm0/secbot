@@ -1,6 +1,6 @@
 {
   "name": "@opensec/secbot",
-  "version": "0.0.12-beta",
+  "version": "0.0.12",
   "description": "Secbot pure TypeScript security automation backend and CLI.",
   "type": "commonjs",
   "private": false,
