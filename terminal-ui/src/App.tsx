@@ -21,6 +21,7 @@ import { RestResultDialog } from './components/RestResultDialog.js';
 import { AgentSelectDialog } from './components/AgentSelectDialog.js';
 import { SessionSelectDialog } from './components/SessionSelectDialog.js';
 import { ToolsDialog } from './components/ToolsDialog.js';
+import { NodesConfigDialog } from './components/NodesConfigDialog.js';
 import { HELP_TOOLS_TEXT } from './slash/slash.js';
 import { HomeView } from './views/HomeView.js';
 import { SessionView } from './views/SessionView.js';
@@ -117,6 +118,16 @@ export function App({ columns: propsColumns, rows: propsRows }: AppProps) {
   useEffect(() => {
     const unregs = [
       register({ title: '切换智能体', value: '/agent', category: '会话', slash: '/agent', onSelect: ({ close }) => { close(); dialog.replace(<AgentSelectDialog />); } }),
+      register({
+        title: '节点管理（新建节点）',
+        value: '/nodes',
+        category: '设置',
+        slash: '/nodes',
+        onSelect: ({ close }) => {
+          close();
+          dialog.replace(<NodesConfigDialog />);
+        },
+      }),
       register({
         title: '新建空白会话',
         value: '/new-session',

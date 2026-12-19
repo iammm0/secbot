@@ -210,7 +210,7 @@ export function HomeView() {
                     setInputValue(sel.slash ?? sel.value);
                     justSubmittedSlashRef.current = sel.value;
                     // 仅打开弹窗的命令（REST/agent）不跳转 session，留在首页，关弹窗后能回到首页
-                    if (sel.category === 'REST' || sel.slash === '/agent') {
+                    if (sel.category === 'REST' || sel.category === '设置' || sel.slash === '/agent') {
                       trigger(sel.value);
                       setInputValue('');
                       return;

@@ -47,6 +47,8 @@ npm run dev                  # tsx src/cli.tsx
 
 Windows TTY tip: from repo root run `scripts\start-cli.bat` or `.\scripts\start-cli.ps1` to open a new console window.
 
+Use `/nodes` under Settings to manage nodes: A creates a Secbot or SSH node, R reconnects, and D removes the selected remote node.
+
 ## Env / CLI
 
 | Variable / flag | Meaning |

@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import type { WorkspaceNodeKind } from '@/lib/workspaceApi'
-import { Modal } from './CreateWorkspaceDialog'
+import { Modal } from '@/components/Modal'
 
 interface Props {
   onClose: () => void
@@ -44,7 +44,7 @@ export function AddHostDialog({ onClose, onSubmit }: Props) {
   }
 
   return (
-    <Modal title="添加主机节点" onClose={onClose}>
+    <Modal title="新建节点" onClose={onClose}>
       <form className="space-y-3" onSubmit={(event) => void submit(event)}>
         <div className="flex gap-2">
           {([

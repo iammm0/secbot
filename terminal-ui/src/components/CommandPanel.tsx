@@ -45,7 +45,7 @@ export function CommandPanel() {
     if (key.return) {
       const cmd = filtered[safeIndex];
       if (cmd) cmd.onSelect({ close });
-      close();
+      else close();
     }
   });
 

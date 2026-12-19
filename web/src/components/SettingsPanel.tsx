@@ -10,6 +10,7 @@ import { IntegrationConfig } from './settings/IntegrationConfig'
 import { HelpTools } from './settings/HelpTools'
 import { AboutConfig } from './settings/AboutConfig'
 import { JevConfig } from './settings/JevConfig'
+import { NodesConfig } from './settings/NodesConfig'
 import { type SettingsTabId } from '@/lib/slashCommands'
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 
 const TAB_META: Array<{ id: SettingsTabId; label: string; icon: string }> = [
   { id: 'model', label: '模型', icon: 'cpu' },
+  { id: 'nodes', label: '节点', icon: 'monitor' },
   { id: 'jev', label: 'Jev', icon: 'setting-2' },
   { id: 'appearance', label: '外观', icon: 'colorfilter' },
   { id: 'instructions', label: '指令', icon: 'document-text' },
@@ -62,6 +64,7 @@ export function SettingsPanel({ tab, onTabChange, onClose }: Props) {
         <div className="flex-1 overflow-y-auto p-6 md:p-8">
           <div className="mx-auto w-full max-w-3xl">
             {tab === 'model' && <ModelConfig />}
+            {tab === 'nodes' && <NodesConfig />}
             {tab === 'jev' && <JevConfig />}
             {tab === 'appearance' && <AppearanceConfig />}
             {tab === 'instructions' && <InstructionsConfig />}

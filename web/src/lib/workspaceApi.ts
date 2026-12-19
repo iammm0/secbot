@@ -47,7 +47,7 @@ export const DEFAULT_WORKSPACE_ID = 'local'
 
 export async function fetchWorkspaces(): Promise<Workspace[]> {
   const response = await fetch(`${API_BASE_URL}/api/workspaces`)
-  const payload = await readApi<{ workspaces: Workspace[] }>(response, '加载工作空间失败')
+  const payload = await readApi<{ workspaces: Workspace[] }>(response, '加载节点失败')
   return payload.workspaces ?? []
 }
 

@@ -58,6 +58,13 @@ export const COMMAND_CATALOG: CommandCatalogItem[] = [
     clients: ['tui', 'web', 'desktop'],
   },
   {
+    slash: '/nodes',
+    title: '节点管理',
+    category: '设置',
+    kind: 'client',
+    clients: ['tui', 'web', 'desktop'],
+  },
+  {
     slash: '/jev',
     title: 'Jev 判断层',
     category: '设置',

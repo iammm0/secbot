@@ -106,7 +106,7 @@ async function refreshWorkspaces(): Promise<void> {
     }
   } catch (err) {
     if (workspaces.length === 0) workspaces = [fallbackWorkspace()]
-    error = err instanceof Error ? err.message : '加载工作空间失败'
+    error = err instanceof Error ? err.message : '加载节点失败'
   } finally {
     loading = false
     emit()
@@ -191,6 +191,15 @@ export function useWorkspaceStore() {
 
   const removeNode = useCallback(async (workspaceId: string, nodeId: string) => {
     await removeWorkspaceNode(workspaceId, nodeId)
+    if (nodeByWorkspace[workspaceId] === nodeId) {
+      const next = { ...nodeByWorkspace }
+      delete next[workspaceId]
+      writeNodeMap(next)
+      if (activeId === workspaceId) {
+        activeId = DEFAULT_WORKSPACE_ID
+        writeActiveId(activeId)
+      }
+    }
     await refreshWorkspaces()
   }, [])
 
