@@ -166,7 +166,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             label: macos-arm64
           - os: windows-latest
@@ -265,7 +265,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             label: macos-arm64
           - os: windows-latest
             label: windows-x64
