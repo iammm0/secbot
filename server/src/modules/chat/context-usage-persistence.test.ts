@@ -8,9 +8,17 @@ import { parseConversationMeta, stringifyConversationMeta } from './conversation
 import type { ContextUsageSnapshot } from './context-usage';
 
 const snapshot: ContextUsageSnapshot = {
-  model: 'test', contextWindow: 8192, promptBudget: 4096, usedTokens: 100,
-  reservedTokens: 500, ratio: 100 / 8192, focus: [], pinned: 0,
-  parts: [{ id: 'system', label: '系统提示', tokens: 100 }], updatedAt: 123, stage: 'execute',
+  model: 'test',
+  contextWindow: 8192,
+  promptBudget: 4096,
+  usedTokens: 100,
+  reservedTokens: 500,
+  ratio: 100 / 8192,
+  focus: [],
+  pinned: 0,
+  parts: [{ id: 'system', label: '系统提示', tokens: 100 }],
+  updatedAt: 123,
+  stage: 'execute',
 };
 
 describe('SQLite context usage', () => {
@@ -32,7 +40,10 @@ describe('SQLite context usage', () => {
     root = mkdtempSync(join(tmpdir(), 'secbot-context-'));
     const file = join(root, 'test.db');
     const first = open(file);
-    first.service.saveSessionContextUsage('s1', JSON.stringify({ ...snapshot, checkpoints: [snapshot] }));
+    first.service.saveSessionContextUsage(
+      's1',
+      JSON.stringify({ ...snapshot, checkpoints: [snapshot] }),
+    );
     first.service.saveSessionContextUsage('s2', JSON.stringify(snapshot));
     first.service.saveSessionContextUsage('s1', JSON.stringify({ ...snapshot, usedTokens: 200 }));
     first.db.close();

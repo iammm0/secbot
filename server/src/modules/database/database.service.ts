@@ -448,14 +448,19 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   saveSessionContextUsage(sessionId: string, snapshot: string): void {
-    this.db.prepare(`
+    this.db
+      .prepare(
+        `
       INSERT INTO chat_context_usage (session_id, snapshot) VALUES (?, ?)
       ON CONFLICT(session_id) DO UPDATE SET snapshot = excluded.snapshot
-    `).run(sessionId, snapshot);
+    `,
+      )
+      .run(sessionId, snapshot);
   }
 
   getSessionContextUsage(sessionId: string): string | null {
-    const row = this.db.prepare('SELECT snapshot FROM chat_context_usage WHERE session_id = ?')
+    const row = this.db
+      .prepare('SELECT snapshot FROM chat_context_usage WHERE session_id = ?')
       .get(sessionId) as { snapshot: string } | undefined;
     return row?.snapshot ?? null;
   }

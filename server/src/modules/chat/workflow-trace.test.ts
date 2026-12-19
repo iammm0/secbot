@@ -6,20 +6,28 @@ describe('WorkflowTracer', () => {
     const events: Array<{ event: string; data: Record<string, unknown> }> = [];
     const tracer = new WorkflowTracer((event, data) => events.push({ event, data }), 'usage');
     const llm = wrapLlmWithTrace({
-      model: 'gpt-4o', chat: vi.fn().mockResolvedValue('ok'), chatStream: vi.fn(),
+      model: 'gpt-4o',
+      chat: vi.fn().mockResolvedValue('ok'),
+      chatStream: vi.fn(),
     });
     try {
       await runWithWorkflowTracer(tracer, async () => {
         await tracer.stage('classify', () => llm.chat([{ role: 'user', content: 'hello' }]));
-        await tracer.stage('execute', () => llm.chat([
-          { role: 'system', content: 'policy' },
-          { role: 'user', content: 'scan host' },
-          { role: 'assistant', content: 'observation '.repeat(100) },
-          { role: 'user', content: 'continue' },
-        ]));
+        await tracer.stage('execute', () =>
+          llm.chat([
+            { role: 'system', content: 'policy' },
+            { role: 'user', content: 'scan host' },
+            { role: 'assistant', content: 'observation '.repeat(100) },
+            { role: 'user', content: 'continue' },
+          ]),
+        );
       });
-    } finally { tracer.finish(); }
-    const samples = events.filter((item) => item.event === 'context_usage').map((item) => item.data);
+    } finally {
+      tracer.finish();
+    }
+    const samples = events
+      .filter((item) => item.event === 'context_usage')
+      .map((item) => item.data);
     expect(samples.map((item) => item.stage)).toEqual(['classify', 'execute']);
     expect(samples[1].used_tokens).toBeGreaterThan(samples[0].used_tokens as number);
     expect(samples[1].context_window).toBe(128000);

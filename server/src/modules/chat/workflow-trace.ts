@@ -115,14 +115,26 @@ export class WorkflowTracer {
   }
 
   recordPromptUsage(messages: ChatMessage[], model?: string): void {
-    const runningStages = this.spans.filter((span) => span.kind === 'stage' && span.status === 'running');
+    const runningStages = this.spans.filter(
+      (span) => span.kind === 'stage' && span.status === 'running',
+    );
     const stage = runningStages[runningStages.length - 1]?.name ?? 'conversational';
     const window = getModelWindow(model);
     // Estimate the complete prompt at each call, including accumulated tool observations.
-    const parts = mergeUsageParts(messages.map((message, index) => usagePart(
-      message.role === 'system' ? 'system' : index === messages.length - 1 && message.role === 'user' ? 'user' : 'conversation',
-      approxTokens(message.content),
-    )).filter((part): part is ContextUsagePart => part != null));
+    const parts = mergeUsageParts(
+      messages
+        .map((message, index) =>
+          usagePart(
+            message.role === 'system'
+              ? 'system'
+              : index === messages.length - 1 && message.role === 'user'
+                ? 'user'
+                : 'conversation',
+            approxTokens(message.content),
+          ),
+        )
+        .filter((part): part is ContextUsagePart => part != null),
+    );
     const used = sumPartTokens(parts);
     this.emit('context_usage', {
       model: model ?? null,
