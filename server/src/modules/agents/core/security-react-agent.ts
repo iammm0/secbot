@@ -21,6 +21,7 @@ import {
 } from './parse-tool-action';
 import { throwIfAborted, TaskPausedError } from '../../chat/paused-task';
 import { traceToolRun } from '../../chat/workflow-trace';
+import { fitChatMessagesToBudget } from '../../chat/fit-chat-messages-to-budget';
 import {
   createHumanRequest,
   isAlwaysAllowed,
@@ -124,7 +125,7 @@ export class SecurityReActAgent extends BaseAgent {
         iteration,
       });
 
-      const thought = await this.llm.chat(messages);
+      const thought = await this.llm.chat(this.fitMessagesForLlm(messages));
       throwIfAborted(abortSignal, { progressNote: thought.slice(0, 4000) });
 
       this._reactHistory.push({
@@ -733,6 +734,10 @@ export class SecurityReActAgent extends BaseAgent {
           reject(err);
         });
     });
+  }
+
+  private fitMessagesForLlm(messages: ChatMessage[]): ChatMessage[] {
+    return fitChatMessagesToBudget(messages, this.llm.model);
   }
 
   private buildSystemMessage(clientShell?: ClientShellPayload, contextBlock?: string): string {
