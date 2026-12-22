@@ -54,7 +54,7 @@ function seedCcSwitch(home: string): void {
       env: {
         ANTHROPIC_AUTH_TOKEN: 'sk-test123456',
         ANTHROPIC_BASE_URL: 'https://relay.example.com',
-        ANTHROPIC_MODEL: 'claude-sonnet-4-5',
+        ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-4-5',
       },
     }),
     1,
@@ -67,6 +67,13 @@ function seedCcSwitch(home: string): void {
       auth: { OPENAI_API_KEY: 'ark-test789' },
       config:
         'model = "deepseek-v4-flash"\n[model_providers.custom]\nname = "ark"\nbase_url = "https://ark.example.com/api"\nwire_api = "responses"\nrequires_openai_auth = false\n',
+      modelCatalog: {
+        models: [
+          { id: 'gpt-6.1-sol', displayName: 'GPT 6.1' },
+          { model: 'deepseek-v4-flash' },
+          { model: 'deepseek-v4-pro' },
+        ],
+      },
     }),
     1,
   );
@@ -103,7 +110,24 @@ describe('detectLocalProviders', () => {
     expect(codex.targetProvider).toBe('codex');
     expect(codex.baseUrl).toBe('https://ark.example.com/api');
     expect(codex.model).toBe('deepseek-v4-flash');
+    expect(codex.models).toEqual(
+      expect.arrayContaining(['deepseek-v4-flash', 'deepseek-v4-pro', 'gpt-6.1-sol']),
+    );
     expect(codex.wireApi).toBe('responses');
+  });
+
+  it('findCcSwitchModelsForEndpoint returns catalog for matching codex base url', async () => {
+    const home = makeHome();
+    seedCcSwitch(home);
+    const { findCcSwitchModelsForEndpoint } = await import('./local-provider-detector');
+    const models = await findCcSwitchModelsForEndpoint(
+      'https://ark.example.com/api/',
+      'codex',
+      { home },
+    );
+    expect(models).toEqual(
+      expect.arrayContaining(['gpt-6.1-sol', 'deepseek-v4-pro', 'deepseek-v4-flash']),
+    );
   });
 
   it('reads Claude Code settings.json env proxy', async () => {
@@ -178,6 +202,47 @@ experimental_bearer_token = "ark-toml-token"
     const imported = await detectLocalProviders(probe, { home });
     expect(find(imported, 'cc-switch:myclaude-1').alreadyImported).toBe(true);
     expect(find(imported, 'cc-switch:mycodex-1').alreadyImported).toBe(false);
+  });
+
+  it('marks a candidate imported only when its saved key and model also match', async () => {
+    const home = makeHome();
+    seedCcSwitch(home);
+    const candidates = await detectLocalProviders(
+      (target, baseUrl, apiKey, model) =>
+        target === 'custom' &&
+        baseUrl === 'https://relay.example.com' &&
+        apiKey === 'sk-test123456' &&
+        model === 'claude-sonnet-4-5',
+      { home },
+    );
+    expect(find(candidates, 'cc-switch:myclaude-1').alreadyImported).toBe(true);
+  });
+
+  it('keeps the current cc-switch provider when several providers share one endpoint', async () => {
+    const home = makeHome();
+    const dbPath = path.join(home, '.cc-switch', 'cc-switch.db');
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    const db = new Database(dbPath);
+    db.exec(`CREATE TABLE providers (
+      id TEXT NOT NULL, app_type TEXT NOT NULL, name TEXT NOT NULL,
+      settings_config TEXT NOT NULL, is_current BOOLEAN NOT NULL DEFAULT 0,
+      PRIMARY KEY (id, app_type)
+    )`);
+    const insert = db.prepare('INSERT INTO providers VALUES (?, ?, ?, ?, ?)');
+    for (const [id, model, current] of [['old', 'model-old', 0], ['active', 'model-active', 1]]) {
+      insert.run(id, 'claude', id, JSON.stringify({ env: {
+        ANTHROPIC_AUTH_TOKEN: `key-${id}`,
+        ANTHROPIC_BASE_URL: 'https://shared.example.com',
+        ANTHROPIC_DEFAULT_SONNET_MODEL: model,
+      } }), current);
+    }
+    db.close();
+
+    const candidates = await detectLocalProviders(neverImported, { home });
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]).toMatchObject({
+      id: 'cc-switch:active', isCurrent: true, model: 'model-active', apiKey: 'key-active',
+    });
   });
 
   it('returns empty when no config files exist', async () => {

@@ -29,6 +29,7 @@ import {
 } from './runtime-tools';
 import {
   detectLocalProviders,
+  findCcSwitchModelsForEndpoint,
   resolveResponsesBase,
   type LocalProviderTarget,
 } from './local-provider-detector';
@@ -64,6 +65,42 @@ export class SystemService {
     );
   }
 
+  private readSavedModelCatalog(providerId: string): string[] {
+    const raw = this.db.getConfig(`${providerId}_model_catalog`)?.value?.trim();
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) return [];
+      return [...new Set(parsed.map((item) => String(item).trim()).filter(Boolean))];
+    } catch {
+      return [];
+    }
+  }
+
+  private mergeModelList(...groups: Array<string[] | string | null | undefined>): string[] {
+    const ids = new Set<string>();
+    for (const group of groups) {
+      if (!group) continue;
+      const items = Array.isArray(group) ? group : [group];
+      for (const item of items) {
+        const trimmed = String(item).trim();
+        if (trimmed) ids.add(trimmed);
+      }
+    }
+    return [...ids].sort((a, b) => a.localeCompare(b));
+  }
+
+  private async catalogModelsForProvider(
+    providerId: string,
+    baseUrl: string | null,
+    target: LocalProviderTarget,
+  ): Promise<string[]> {
+    const saved = this.readSavedModelCatalog(providerId);
+    if (!baseUrl) return saved;
+    const live = await findCcSwitchModelsForEndpoint(baseUrl, target);
+    return this.mergeModelList(saved, live);
+  }
+
   private resolveProviderBaseUrl(providerId: string): string | null {
     const meta = getLlmProviderMeta(providerId);
     if (!meta) return null;
@@ -92,21 +129,24 @@ export class SystemService {
     }
 
     if (id === 'codex') {
-      // Codex Responses 中转没有 OpenAI 风格的 /models 接口;
-      // 返回已配置的模型名（若有），否则提示直接填写。
+      // Codex Responses 无 /models；合并 SQLite 目录、cc-switch modelCatalog 与当前模型。
       const baseUrl = this.resolveProviderBaseUrl(id);
       if (!baseUrl) {
         return { models: [], base_url: null, error: '请先配置接口地址' };
       }
       const model = this.resolveConfigSource(`${id}_model`, 'CODEX_MODEL', null);
-      if (!model) {
+      const models = this.mergeModelList(
+        await this.catalogModelsForProvider(id, baseUrl, 'codex'),
+        model,
+      );
+      if (models.length === 0) {
         return {
           models: [],
           base_url: baseUrl,
-          error: 'Responses 中转不提供模型列表，请直接在下方填写模型名',
+          error: 'Responses 中转不提供模型列表，请直接在设置中填写模型名或从 cc-switch 重新导入',
         };
       }
-      return { models: [model], base_url: baseUrl };
+      return { models, base_url: baseUrl };
     }
 
     const baseUrl = this.resolveProviderBaseUrl(id);
@@ -132,10 +172,19 @@ export class SystemService {
         lastStatus = res.status;
         if (!res.ok) continue;
         const payload = (await res.json()) as { data?: Array<{ id?: string }> };
-        const models = [
-          ...new Set((payload.data ?? []).map((model) => model.id?.trim() ?? '').filter(Boolean)),
-        ].sort((a, b) => a.localeCompare(b));
+        const models = this.mergeModelList(
+          (payload.data ?? []).map((item) => item.id?.trim() ?? '').filter(Boolean),
+          await this.catalogModelsForProvider(id, baseUrl, 'custom'),
+          this.resolveConfigSource(`${id}_model`, this.modelEnvKey(id), null),
+        );
         return { models, base_url: baseUrl };
+      }
+      const catalogFallback = this.mergeModelList(
+        await this.catalogModelsForProvider(id, baseUrl, 'custom'),
+        this.resolveConfigSource(`${id}_model`, this.modelEnvKey(id), null),
+      );
+      if (catalogFallback.length > 0) {
+        return { models: catalogFallback, base_url: baseUrl };
       }
       return {
         models: [],
@@ -143,6 +192,13 @@ export class SystemService {
         error: `模型探测失败：HTTP ${lastStatus || '未知'}（该地址可能不提供 OpenAI 兼容的 /models 接口，可直接在下方填写模型名）`,
       };
     } catch {
+      const catalogFallback = this.mergeModelList(
+        await this.catalogModelsForProvider(id, baseUrl, 'custom'),
+        this.resolveConfigSource(`${id}_model`, this.modelEnvKey(id), null),
+      );
+      if (catalogFallback.length > 0) {
+        return { models: catalogFallback, base_url: baseUrl };
+      }
       return {
         models: [],
         base_url: baseUrl,
@@ -531,9 +587,14 @@ export class SystemService {
 
   /** 探测本机已配置的模型代理（cc-switch / Claude Code / Codex），仅读不写，Key 一律脱敏 */
   async listLocalProviders(): Promise<LocalProviderListResponseDto> {
-    const isImported = (target: LocalProviderTarget, baseUrl: string): boolean => {
+    const isImported = (target: LocalProviderTarget, baseUrl: string, apiKey?: string, model?: string | null): boolean => {
       const stored = this.db.getConfig(`${target}_base_url`)?.value.trim() ?? '';
-      return stored !== '' && stored.replace(/\/+$/, '') === baseUrl.replace(/\/+$/, '');
+      const storedKey = this.db.getConfig(`${target}_api_key`)?.value.trim() ?? '';
+      const storedModel = this.db.getConfig(`${target}_model`)?.value.trim() ?? '';
+      return stored !== '' &&
+        stored.replace(/\/+$/, '') === baseUrl.replace(/\/+$/, '') &&
+        (!apiKey || storedKey === apiKey) &&
+        (!model || storedModel === model);
     };
     const candidates = (await detectLocalProviders(isImported)).map((candidate) => ({
       id: candidate.id,
@@ -581,12 +642,23 @@ export class SystemService {
     if (!keyResult.success) return keyResult;
 
     if (candidate.model?.trim()) {
-      await this.setProviderSettings({ provider, model: candidate.model.trim() });
+      const modelResult = await this.setProviderSettings({ provider, model: candidate.model.trim() });
+      if (!modelResult.success) return modelResult;
+    }
+
+    if (candidate.models?.length) {
+      this.db.saveConfig(
+        `${provider}_model_catalog`,
+        JSON.stringify(this.mergeModelList(candidate.models)),
+        'llm',
+        'cc-switch 导入的 modelCatalog',
+      );
     }
 
     const activate = body.activate ?? true;
     if (activate) {
-      await this.setLlmProvider({ llm_provider: provider });
+      const activationResult = await this.setLlmProvider({ llm_provider: provider });
+      if (!activationResult.success) return activationResult;
     }
     return {
       success: true,

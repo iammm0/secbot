@@ -25,6 +25,8 @@ export interface LocalProviderCandidate {
   targetProvider: LocalProviderTarget;
   baseUrl: string;
   model: string | null;
+  /** cc-switch modelCatalog 等来源的可选模型 id（去重后） */
+  models?: string[];
   /** 完整 API Key：仅在服务端内部使用，列表接口必须脱敏后再返回 */
   apiKey: string;
   maskedApiKey: string;
@@ -37,7 +39,12 @@ export interface LocalProviderCandidate {
 }
 
 /** 供调用方注入「该 baseUrl 是否已导入」的判断（SystemService 依据 SQLite 配置） */
-export type ImportedProbe = (targetProvider: LocalProviderTarget, baseUrl: string) => boolean;
+export type ImportedProbe = (
+  targetProvider: LocalProviderTarget,
+  baseUrl: string,
+  apiKey?: string,
+  model?: string | null,
+) => boolean;
 
 export interface LocalDetectOptions {
   /** 探测目录，默认 os.homedir()；单测注入临时目录 */
@@ -94,11 +101,53 @@ function readJsonFile(file: string): unknown | null {
 }
 
 /** 解析 cc-switch providers 的 settings_config（JSON） */
+interface CcSwitchModelCatalogItem {
+  model?: string;
+  id?: string;
+  name?: string;
+  displayName?: string;
+}
+
 interface CcSwitchSettings {
   env?: Record<string, string>;
   auth?: Record<string, string>;
   config?: string;
-  modelCatalog?: { models?: Array<{ model?: string; displayName?: string }> };
+  modelCatalog?: { models?: CcSwitchModelCatalogItem[] };
+}
+
+/** 从 cc-switch settings_config.modelCatalog 抽取可请求的模型 id */
+export function modelIdsFromCcSwitchCatalog(
+  catalog?: CcSwitchSettings['modelCatalog'],
+): string[] {
+  const ids = new Set<string>();
+  for (const item of catalog?.models ?? []) {
+    const primary = (item.model ?? item.id ?? item.name ?? '').trim();
+    if (primary) ids.add(primary);
+  }
+  return [...ids];
+}
+
+function mergeModelIds(...groups: Array<string[] | undefined>): string[] {
+  const ids = new Set<string>();
+  for (const group of groups) {
+    for (const id of group ?? []) {
+      const trimmed = id.trim();
+      if (trimmed) ids.add(trimmed);
+    }
+  }
+  return [...ids];
+}
+
+function normalizeBaseUrl(baseUrl: string): string {
+  return baseUrl.trim().replace(/\/+$/, '').toLowerCase();
+}
+
+function baseUrlsMatch(stored: string, candidate: string): boolean {
+  const a = normalizeBaseUrl(stored);
+  const b = normalizeBaseUrl(candidate);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return a.startsWith(b) || b.startsWith(a);
 }
 
 interface CcSwitchProviderRow {
@@ -173,7 +222,14 @@ async function detectCcSwitch(
         const token =
           (env.ANTHROPIC_AUTH_TOKEN ?? '').trim() || (env.ANTHROPIC_API_KEY ?? '').trim();
         const baseUrl = (env.ANTHROPIC_BASE_URL ?? '').trim();
-        const model = (env.ANTHROPIC_MODEL ?? '').trim() || null;
+        const catalogIds = modelIdsFromCcSwitchCatalog(parsed.modelCatalog);
+        const model = (
+          env.ANTHROPIC_MODEL ??
+          env.ANTHROPIC_DEFAULT_SONNET_MODEL ??
+          env.ANTHROPIC_DEFAULT_OPUS_MODEL ??
+          catalogIds[0] ??
+          ''
+        ).trim() || null;
         if (!token || !baseUrl) continue;
         out.push({
           id: `cc-switch:${row.id}`,
@@ -183,20 +239,21 @@ async function detectCcSwitch(
           targetProvider: 'custom',
           baseUrl,
           model,
+          models: mergeModelIds(catalogIds, model ? [model] : undefined),
           apiKey: token,
           maskedApiKey: maskKey(token),
           hasApiKey: true,
           wireApi: 'openai-compat',
           isCurrent: Boolean(row.is_current),
-          alreadyImported: isImported('custom', baseUrl),
+          alreadyImported: isImported('custom', baseUrl, token, model),
         });
       } else if (row.app_type === 'codex') {
         const auth = parsed.auth ?? {};
         const key = pickAuthKey(auth);
         const { baseUrl, model } = await codexConfigToml(parsed.config ?? '');
         if (!key || !baseUrl) continue;
-        const catalogModel =
-          parsed.modelCatalog?.models?.find((item) => item?.model)?.model ?? null;
+        const catalogIds = modelIdsFromCcSwitchCatalog(parsed.modelCatalog);
+        const activeModel = model || catalogIds[0] || null;
         out.push({
           id: `cc-switch:${row.id}`,
           source: 'cc-switch',
@@ -204,13 +261,14 @@ async function detectCcSwitch(
           app: row.app_type,
           targetProvider: 'codex',
           baseUrl,
-          model: model || catalogModel,
+          model: activeModel,
+          models: mergeModelIds(catalogIds, activeModel ? [activeModel] : undefined),
           apiKey: key,
           maskedApiKey: maskKey(key),
           hasApiKey: true,
           wireApi: 'responses',
           isCurrent: Boolean(row.is_current),
-          alreadyImported: isImported('codex', baseUrl),
+          alreadyImported: isImported('codex', baseUrl, key, activeModel),
         });
       }
     }
@@ -261,7 +319,7 @@ async function detectClaudeCode(
       hasApiKey: true,
       wireApi: 'openai-compat',
       isCurrent: true,
-      alreadyImported: isImported('custom', baseUrl),
+      alreadyImported: isImported('custom', baseUrl, token, model),
     },
   ];
 }
@@ -297,7 +355,7 @@ async function detectCodex(
         hasApiKey: true,
         wireApi: 'responses',
         isCurrent: true,
-        alreadyImported: isImported('codex', baseUrl),
+        alreadyImported: isImported('codex', baseUrl, key, model),
       },
     ];
   } catch {
@@ -314,12 +372,26 @@ export async function detectLocalProviders(
     detectClaudeCode(isImported, options),
     detectCodex(isImported, options),
   ]);
-  // 去重：同一 baseUrl + target 只保留一条（cc-switch 优先、其次 claude/codex）
-  const seen = new Set<string>();
-  return [...cc, ...claude, ...codex].filter((candidate) => {
+  // 同端点跨来源去重；如果 cc-switch 同端点配置多个模型，保留当前启用项。
+  const unique = new Map<string, LocalProviderCandidate>();
+  for (const candidate of [...cc, ...claude, ...codex]) {
     const key = `${candidate.targetProvider}|${candidate.baseUrl}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+    const previous = unique.get(key);
+    if (!previous || (!previous.isCurrent && candidate.isCurrent)) unique.set(key, candidate);
+  }
+  return [...unique.values()];
+}
+
+/** 按已导入的 baseUrl 从 cc-switch 读取 modelCatalog（供模型下拉列表） */
+export async function findCcSwitchModelsForEndpoint(
+  baseUrl: string,
+  targetProvider: LocalProviderTarget,
+  options?: LocalDetectOptions,
+): Promise<string[]> {
+  if (!baseUrl.trim()) return [];
+  const rows = await detectCcSwitch(() => false, options);
+  const hit = rows.find(
+    (row) => row.targetProvider === targetProvider && baseUrlsMatch(baseUrl, row.baseUrl),
+  );
+  return hit?.models ?? [];
 }
