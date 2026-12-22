@@ -255,8 +255,7 @@ cd desktop && npm run dev   # Desktop hot-dev
 | `/execgo` | Check ExecGo sandbox mode, effective isolation level, and runtime capabilities |
 | `/mcp` | List attached external MCP servers and loaded tools |
 | `/jev` | Configure the optional Jev decision layer |
-| `/agent` | Switch between `secbot-cli` / `superhackbot` |
-| `/list-agents` | List available agents |
+| `/agent` | Agent info (unified SuperHackbot; `hackbot` / `secbot-cli` are API aliases) |
 | `/system-info` | View system information |
 | `/db-stats` | View database statistics |
 

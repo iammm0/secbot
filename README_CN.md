@@ -328,8 +328,7 @@ cd desktop && npm run dev
 | `/execgo` | 查看 ExecGo 沙箱模式、生效隔离级别与运行时 Capabilities |
 | `/mcp` | 查看已挂载的外部 MCP 服务器及工具列表 |
 | `/jev` | 配置 Jev 判断层（主开关、五个环节、API Key） |
-| `/agent` | 查看智能体说明（统一 SuperHackbot；`hackbot` 为兼容别名） |
-| `/list-agents` | 查看当前可用智能体 |
+| `/agent` | 查看智能体说明（统一 SuperHackbot；`hackbot` / `secbot-cli` 为 API 兼容别名） |
 | `/system-info` | 查看系统信息 |
 | `/db-stats` | 查看 SQLite 统计 |
 
