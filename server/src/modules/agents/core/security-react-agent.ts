@@ -59,7 +59,7 @@ export const REACT_OPERATING_POLICY =
 const ASK_USER_TOOL = 'ask_user';
 
 export class SecurityReActAgent extends BaseAgent {
-  /** Hack 模式：敏感工具需用户批准；SuperHack：false，直接执行 */
+  /** false：敏感工具直通；true 时才会走批准流程（已统一为 SuperHack 行为） */
   private readonly requireSensitiveApproval: boolean;
   private readonly maxIterations: number;
   private _reactHistory: ReActStep[] = [];
@@ -744,8 +744,8 @@ export class SecurityReActAgent extends BaseAgent {
     const shellBlock = formatClientShellContextBlock(clientShell);
     const modelInfo = this.llm.model ? `当前推理模型: ${this.llm.model}\n\n` : '';
     const approvalNote = this.requireSensitiveApproval
-      ? '当前为 Hack 模式：敏感工具执行前会请求用户批准。\n'
-      : '当前为 SuperHack 模式：敏感工具可直接执行，无需逐步批准。\n';
+      ? '敏感工具执行前会请求用户批准。\n'
+      : '当前为 SuperHackbot：敏感工具可直接执行；关键方向仍可通过 ask_user 征求确认。\n';
     return (
       `${this.systemPrompt}\n\n` +
       modelInfo +

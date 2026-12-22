@@ -63,7 +63,7 @@
 - **自动化基准测试 (Benchmark)**: 内置 `npm run bench` 评估脚手架，测量 Pass@1、Token 消耗、工具轮次与沙箱合规度
 - **操作审计**: 每个对话的阶段 / 模型调用 / 工具执行落库，设置 → 审计可按会话追溯
 - **节点探测与攻击链预览**: 主机节点展示 IP、用户名、开放端口，并给出模拟入口面路径（仅预览，不执行攻击）
-- **人机协同（HITL）**: Hackbot 敏感工具需确认；任务中途 `ask_user` 可暂停等待输入
+- **人机协同（HITL）**: SuperHackbot 敏感工具自动执行；任务中途 `ask_user` 可暂停等待输入
 - **多种智能体模式**: ReAct、Plan-Execute、多智能体协调、工具调用、记忆增强
 - **AI Web 研究子智能体**: 独立的 WebResearchAgent，基于 ReAct 自动完成联网搜索、网页提取、多页爬取和 API 调用
 - **持久化终端会话**: 为智能体提供专用终端，会话内多步命令执行与系统信息收集
@@ -328,7 +328,7 @@ cd desktop && npm run dev
 | `/execgo` | 查看 ExecGo 沙箱模式、生效隔离级别与运行时 Capabilities |
 | `/mcp` | 查看已挂载的外部 MCP 服务器及工具列表 |
 | `/jev` | 配置 Jev 判断层（主开关、五个环节、API Key） |
-| `/agent` | 切换 `secbot-cli` / `superhackbot` |
+| `/agent` | 查看智能体说明（统一 SuperHackbot；`hackbot` 为兼容别名） |
 | `/list-agents` | 查看当前可用智能体 |
 | `/system-info` | 查看系统信息 |
 | `/db-stats` | 查看 SQLite 统计 |

@@ -5,7 +5,6 @@ import { PlannerAgent } from '../agents/core/planner-agent';
 import { SummaryAgent } from '../agents/core/summary-agent';
 import { IntentRouter } from '../agents/core/intent-router';
 import { ExploreAgent } from '../agents/core/explore-agent';
-import { HackbotAgent } from '../agents/core/hackbot-agent';
 import { SuperHackbotAgent } from '../agents/core/superhackbot-agent';
 import { SecurityReActAgent } from '../agents/core/security-react-agent';
 import type { ContextUsagePart } from './context-usage';
@@ -59,15 +58,11 @@ export class AgentFactoryService {
     );
   }
 
-  createHackbot(): HackbotAgent {
-    return new HackbotAgent(this.toolsService.getBasicTools());
-  }
-
   createSuperhackbot(): SuperHackbotAgent {
     return new SuperHackbotAgent(this.toolsService.getAllTools());
   }
 
-  createAgentByType(type: string): SecurityReActAgent {
-    return type === 'superhackbot' ? this.createSuperhackbot() : this.createHackbot();
+  createAgentByType(_type?: string): SecurityReActAgent {
+    return this.createSuperhackbot();
   }
 }

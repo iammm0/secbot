@@ -137,7 +137,7 @@ async function bootstrap() {
           message,
           session_id: session.sessionId,
           mode: 'agent',
-          agent: 'hackbot',
+          agent: 'superhackbot',
         },
         (eventName, data) => {
           mapSseToAcp(eventName, data, session, notifyUpdate);

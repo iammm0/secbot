@@ -89,9 +89,11 @@ export class ChatService {
     this.summaryAgent = this.agentFactory.createSummaryAgent();
     this.intentRouter = this.agentFactory.createIntentRouter();
     this.exploreAgent = this.agentFactory.createExploreAgent();
+    const reactAgent = this.agentFactory.createSuperhackbot();
     this.agents = {
-      hackbot: this.agentFactory.createHackbot(),
-      superhackbot: this.agentFactory.createSuperhackbot(),
+      superhackbot: reactAgent,
+      /** @deprecated 兼容旧 session / API，与 superhackbot 同一实例 */
+      hackbot: reactAgent,
     };
   }
 
@@ -141,7 +143,7 @@ export class ChatService {
         this.getOrCreateSession(sessionId, agentType);
         this.appendSessionMessage(sessionId, MessageRole.USER, message);
         const session = this.getOrCreateSession(sessionId, agentType);
-        const tracer = new WorkflowTracer(emit, sessionId, agentType || 'hackbot');
+        const tracer = new WorkflowTracer(emit, sessionId, agentType || 'superhackbot');
 
         emit('connected', { message: 'stream started' });
 
@@ -165,7 +167,7 @@ export class ChatService {
               return this.finishPaused({
                 sessionId,
                 userMessage: message,
-                agentType: agentType || 'hackbot',
+                agentType: agentType || 'superhackbot',
                 snapshot: error.snapshot,
                 emit,
               });
@@ -264,7 +266,7 @@ export class ChatService {
         message,
         session,
         sessionId,
-        agentType: agentType || 'hackbot',
+        agentType: agentType || 'superhackbot',
         modelName,
         emit,
       });
@@ -331,7 +333,7 @@ export class ChatService {
       }
 
       /** 5) 组装最终上下文（按当前模型预算 + focus 加权 + pinned 优先级） */
-      selectedAgent = this.agents[agentType ?? 'hackbot'] ?? this.agents['hackbot'];
+      selectedAgent = this.agents[agentType ?? 'superhackbot'] ?? this.agents['superhackbot'];
       const effectiveModelName = modelName || resolveAgentModelName(selectedAgent);
       const skipVector = intent.intent === 'task_simple' || intent.intent === 'qa';
       const context = await (tracer
@@ -340,7 +342,7 @@ export class ChatService {
               query: workingMessage,
               session,
               sessionId,
-              agentType: agentType || 'hackbot',
+              agentType: agentType || 'superhackbot',
               modelName: effectiveModelName,
               skipVector,
             }),
@@ -349,7 +351,7 @@ export class ChatService {
             query: workingMessage,
             session,
             sessionId,
-            agentType: agentType || 'hackbot',
+            agentType: agentType || 'superhackbot',
             modelName: effectiveModelName,
             skipVector,
           }));
@@ -448,7 +450,7 @@ export class ChatService {
             sessionId,
             userMessage: message,
             assistantMessage: planResult.directResponse,
-            agentType: agentType || 'hackbot',
+            agentType: agentType || 'superhackbot',
             agent: selectedAgent,
           });
           return planResult.directResponse;
@@ -547,7 +549,7 @@ export class ChatService {
           sessionId,
           userMessage: message,
           assistantMessage: fullResponse,
-          agentType: agentType || 'hackbot',
+          agentType: agentType || 'superhackbot',
           agent: selectedAgent,
           planTodos: publishedPlan,
         });
@@ -562,7 +564,7 @@ export class ChatService {
         sessionId,
         userMessage: message,
         assistantMessage: tail,
-        agentType: agentType || 'hackbot',
+        agentType: agentType || 'superhackbot',
         agent: selectedAgent,
         planTodos: publishedPlan,
       });
@@ -624,7 +626,7 @@ export class ChatService {
         agent: 'router',
       };
     }
-    const selectedAgent = this.agents[agentType] ?? this.agents['hackbot'];
+    const selectedAgent = this.agents[agentType] ?? this.agents['superhackbot'];
     const response = await selectedAgent.process(body.message, { client_shell: body.client_shell });
     return { response, agent: agentType };
   }
@@ -753,7 +755,7 @@ export class ChatService {
       pinnedFacts: brief.pinnedFacts,
       customInstructions: this.preferences.getCustomInstructions() || undefined,
       pausedTask: brief.pausedTask,
-      agentType: args.agentType || 'hackbot',
+      agentType: args.agentType || 'superhackbot',
       modelName: args.modelName,
       toolCatalog: this.agentFactory.getToolCatalogCompact(),
     };
@@ -972,7 +974,7 @@ export class ChatService {
   private getOrCreateSession(sessionId: string, agentType?: string): Session {
     let session = this.sessions.get(sessionId);
     if (!session) {
-      session = createSession({ id: sessionId, agentType: agentType || 'hackbot' });
+      session = createSession({ id: sessionId, agentType: agentType || 'superhackbot' });
       this.sessions.set(sessionId, session);
       try {
         this.hydrateSessionFromSqlite(sessionId);

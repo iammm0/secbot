@@ -8,7 +8,7 @@ export const SECBOT_GLOBAL_BRIEF =
   '【能力面】侦察（端口/子域/指纹/浏览器只读）、统一漏洞库（NVD / CVE.org / Exploit-DB / MITRE）、' +
   '漏扫与 SAST、协议探测、OSINT、云存储桶、报告。Explore / browser_session 只读；sensitive 工具在探索阶段被拒绝。\n' +
   '【会话状态】focus 实体、pinned 事实、未决问题、可暂停后继续的任务。用户问「你是谁/能做什么/有哪些工具/刚才做到哪」属于产品元问题，用下面同步的上下文回答，不要假装已执行扫描。\n' +
-  '【Agent】hackbot 与 superhackbot 当前挂同一套工具；具体工具名以本次同步的工具目录为准，不要编造目录里没有的工具。';
+  '【Agent】superhackbot 为统一安全测试智能体；具体工具名以本次同步的工具目录为准，不要编造目录里没有的工具。';
 
 export function clipText(text: string, maxChars: number): string {
   const trimmed = text.replace(/\s+/g, ' ').trim();

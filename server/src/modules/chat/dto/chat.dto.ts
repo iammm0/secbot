@@ -46,7 +46,7 @@ export class ChatRequestDto {
   mode: ChatMode = 'agent';
 
   @IsString()
-  agent: string = 'hackbot';
+  agent: string = 'superhackbot';
 
   @IsOptional()
   @IsString()

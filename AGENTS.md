@@ -57,7 +57,7 @@ Besides `thought_*`, `action_*`, `planning`, `report`, `response`, `done`, `erro
 |----------|---------|
 | `LLM_PROVIDER`, `*_API_KEY`, `*_MODEL` | LLM routing (`server/src/common/llm/llm.factory.ts`) |
 | `NVD_API_KEY` | Higher NVD rate limits for `VulnDbService` |
-| `SECBOT_REACT_MAX_ITERS` | Max ReAct iterations for Hackbot / SuperHackbot (default 20) |
+| `SECBOT_REACT_MAX_ITERS` | Max ReAct iterations for SuperHackbot (default 20) |
 | `SECBOT_EXPLORE_MAX_ITERS` | Max ReAct iterations for `ExploreAgent` (default 6) |
 | `SECBOT_CONTEXT_DEBUG` | `1` / `true` → emit `context_debug` SSE |
 | `SECBOT_CONTEXT_WINDOW` | 覆盖静态模型表的上下文窗口 token 数（≥2048，用于自定义 model id） |

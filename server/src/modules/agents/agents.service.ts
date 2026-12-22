@@ -5,7 +5,6 @@ import {
   ClearMemoryRequestDto,
   ClearMemoryResponseDto,
 } from './dto/agents.dto';
-import { HackbotAgent } from './core/hackbot-agent';
 import { SuperHackbotAgent } from './core/superhackbot-agent';
 import { SecurityReActAgent } from './core/security-react-agent';
 
@@ -14,15 +13,18 @@ export class AgentsService {
   private readonly agentsMap: Record<string, SecurityReActAgent>;
 
   constructor() {
+    const react = new SuperHackbotAgent([]);
     this.agentsMap = {
-      hackbot: new HackbotAgent([]),
-      superhackbot: new SuperHackbotAgent([]),
+      superhackbot: react,
+      hackbot: react,
     };
   }
 
   private readonly agentDescriptions: Record<string, [string, string]> = {
-    hackbot: ['Hackbot', '自动模式（ReAct，基础扫描，全自动）'],
-    superhackbot: ['SuperHackbot', '专家模式（ReAct，全工具，敏感操作需确认）'],
+    superhackbot: [
+      'SuperHackbot',
+      '统一安全测试智能体（ReAct，全工具，敏感操作自动执行；关键决策可 ask_user）',
+    ],
   };
 
   listAgents(): AgentListResponseDto {
@@ -33,24 +35,29 @@ export class AgentsService {
   }
 
   clearMemory(body: ClearMemoryRequestDto): ClearMemoryResponseDto {
-    if (body.agent) {
-      const agent = this.agentsMap[body.agent];
+    const resolved =
+      body.agent === 'hackbot' || body.agent === 'secbot-cli' ? 'superhackbot' : body.agent;
+    if (resolved) {
+      const agent = this.agentsMap[resolved];
       if (!agent) {
         return {
           success: false,
-          message: `未知的智能体类型 '${body.agent}'，可选: ${Object.keys(this.agentsMap).join(', ')}`,
+          message: `未知的智能体类型 '${body.agent}'，可选: superhackbot`,
         };
       }
       agent.clearMemory();
-      return { success: true, message: `已清空智能体 '${body.agent}' 的记忆` };
+      return { success: true, message: `已清空智能体 '${resolved}' 的记忆` };
     }
-    for (const agent of Object.values(this.agentsMap)) {
+    for (const agent of new Set(Object.values(this.agentsMap))) {
       agent.clearMemory();
     }
     return { success: true, message: '已清空所有智能体的记忆' };
   }
 
   getAgent(agentType: string): SecurityReActAgent | undefined {
+    if (agentType === 'hackbot' || agentType === 'secbot-cli') {
+      return this.agentsMap.superhackbot;
+    }
     return this.agentsMap[agentType];
   }
 }

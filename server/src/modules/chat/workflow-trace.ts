@@ -50,7 +50,7 @@ export class WorkflowTracer {
   constructor(
     private readonly emit: EmitFn,
     readonly sessionId: string,
-    readonly agent: string = 'hackbot',
+    readonly agent: string = 'superhackbot',
   ) {}
 
   start(

@@ -37,7 +37,6 @@ describe('ChatService QA routing', () => {
       createSummaryAgent: vi.fn().mockReturnValue({}),
       createIntentRouter: vi.fn().mockReturnValue({ classify: vi.fn() }),
       createExploreAgent: vi.fn().mockReturnValue({}),
-      createHackbot: vi.fn().mockReturnValue({}),
       createSuperhackbot: vi.fn().mockReturnValue({}),
       getToolCatalogCompact: vi.fn().mockReturnValue('Core Security(1): nmap_scan'),
       getDefinitionUsageParts: vi.fn().mockReturnValue([]),

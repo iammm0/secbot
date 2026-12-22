@@ -28,7 +28,7 @@ node server/dist/main.js
 
 ## 模块结构
 
-- `modules/agents/`：Agent 核心（Hackbot、SuperHackbot、QA、Summary、Planner、TaskExecutor）。
+- `modules/agents/`：Agent 核心（SuperHackbot、QA、Summary、Planner、TaskExecutor）。
 - `modules/chat/`：`POST /api/chat` SSE 流式聊天与同步聊天。
 - `modules/tools/`：54 个安全工具的静态注册与执行。
 - `modules/defense/`：防御扫描与状态接口。
