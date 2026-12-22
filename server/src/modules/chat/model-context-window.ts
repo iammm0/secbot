@@ -41,10 +41,15 @@ const MODEL_WINDOW_TABLE: Record<string, ModelWindow> = {
   'claude-3-opus': { context: 200_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
   'claude-3-haiku': { context: 200_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
 
-  // DeepSeek
+  // DeepSeek（含 cc-switch / 方舟等自定义 model id）
   'deepseek-chat': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
   'deepseek-reasoner': { context: 128_000, reserveForOutput: 8_000, reserveForSystem: 2_000 },
   'deepseek-coder': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
+  'deepseek-v3': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
+  'deepseek-v3.2': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
+  'deepseek-v4': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
+  'deepseek-v4-pro': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
+  'deepseek-v4-flash': { context: 128_000, reserveForOutput: 4_000, reserveForSystem: 2_000 },
 
   // Qwen
   'qwen-max': { context: 32_768, reserveForOutput: 2_000, reserveForSystem: 1_500 },
@@ -84,18 +89,49 @@ const TABLE_KEYS_BY_LENGTH_DESC = Object.keys(MODEL_WINDOW_TABLE).sort(
   (a, b) => b.length - a.length,
 );
 
+const DEEPSEEK_FAMILY_WINDOW: ModelWindow = MODEL_WINDOW_TABLE['deepseek-chat'];
+
+let cachedEnvContextWindow: number | null | undefined;
+
+function envContextWindowOverride(): number | null {
+  if (cachedEnvContextWindow !== undefined) return cachedEnvContextWindow;
+  const raw = (process.env.SECBOT_CONTEXT_WINDOW ?? '').trim();
+  if (!raw) {
+    cachedEnvContextWindow = null;
+    return null;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  cachedEnvContextWindow =
+    Number.isFinite(parsed) && parsed >= 2_048 ? parsed : null;
+  return cachedEnvContextWindow;
+}
+
+/** 测试用：清除 SECBOT_CONTEXT_WINDOW 解析缓存 */
+export function resetModelWindowEnvCacheForTests(): void {
+  cachedEnvContextWindow = undefined;
+}
+
+function applyEnvOverrides(window: ModelWindow): ModelWindow {
+  const override = envContextWindowOverride();
+  if (!override) return window;
+  return { ...window, context: override };
+}
+
 export function getModelWindow(modelName?: string | null): ModelWindow {
-  if (!modelName) return DEFAULT_WINDOW;
+  if (!modelName) return applyEnvOverrides(DEFAULT_WINDOW);
   const lower = modelName.toLowerCase().trim();
-  if (!lower) return DEFAULT_WINDOW;
-  if (MODEL_WINDOW_TABLE[lower]) return MODEL_WINDOW_TABLE[lower];
+  if (!lower) return applyEnvOverrides(DEFAULT_WINDOW);
+  if (MODEL_WINDOW_TABLE[lower]) return applyEnvOverrides(MODEL_WINDOW_TABLE[lower]);
   /** 子串匹配（如 "claude-3-5-sonnet-20241022" -> "claude-3-5-sonnet"），优先匹配最长键 */
   for (const key of TABLE_KEYS_BY_LENGTH_DESC) {
     if (lower.startsWith(key) || lower.includes(key)) {
-      return MODEL_WINDOW_TABLE[key];
+      return applyEnvOverrides(MODEL_WINDOW_TABLE[key]);
     }
   }
-  return DEFAULT_WINDOW;
+  if (lower.includes('deepseek')) {
+    return applyEnvOverrides(DEEPSEEK_FAMILY_WINDOW);
+  }
+  return applyEnvOverrides(DEFAULT_WINDOW);
 }
 
 /**
@@ -115,8 +151,17 @@ export function approxTokens(text: string): number {
   return Math.max(1, base + cjkAdj);
 }
 
+function promptBudgetRatio(): number {
+  const raw = (process.env.SECBOT_CONTEXT_PROMPT_RATIO ?? '').trim();
+  if (!raw) return 0.6;
+  const parsed = Number.parseFloat(raw);
+  if (!Number.isFinite(parsed)) return 0.6;
+  return Math.min(0.95, Math.max(0.2, parsed));
+}
+
 /** 提示在 prompt context 区块上可用的 token 预算（去掉输出/系统预留后剩余的一部分） */
-export function computePromptBudget(window: ModelWindow, ratio = 0.6): number {
+export function computePromptBudget(window: ModelWindow, ratio?: number): number {
+  const effectiveRatio = ratio ?? promptBudgetRatio();
   const total = Math.max(0, window.context - window.reserveForOutput - window.reserveForSystem);
-  return Math.max(512, Math.floor(total * ratio));
+  return Math.max(512, Math.floor(total * effectiveRatio));
 }
