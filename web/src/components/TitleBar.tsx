@@ -19,6 +19,7 @@ export function TitleBar() {
   const isChat = useRouterState({
     select: (state) => state.location.pathname === '/' || state.location.pathname.startsWith('/session/'),
   })
+  const isHome = useRouterState({ select: (state) => state.location.pathname === '/' })
   const activity = useSyncExternalStore(subscribeTaskActivity, getTaskActivity, getTaskActivity)
   const pill = phasePillLabel(activity.phase ?? '', activity.busy)
   const live = activity.busy || activity.phase === 'paused' || activity.phase === 'awaiting_user'
@@ -46,15 +47,26 @@ export function TitleBar() {
           </svg>
         </button>
       ) : null}
-      <div data-tauri-drag-region className="h-full min-w-0 flex-1" />
-      <span
-        className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
-          live ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-text-dim'
-        }`}
-      >
-        {pill}
-      </span>
-      {isChat ? (
+      <div
+        data-tauri-drag-region
+        className="h-full min-w-0 flex-1 cursor-default"
+        onMouseDown={() => {
+          if (!chrome.tauri) return
+          void import('@tauri-apps/api/window')
+            .then(({ getCurrentWindow }) => getCurrentWindow().startDragging())
+            .catch(() => undefined)
+        }}
+      />
+      {!isHome ? (
+        <span
+          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
+            live ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-text-dim'
+          }`}
+        >
+          {pill}
+        </span>
+      ) : null}
+      {isChat && !isHome ? (
         <button
           type="button"
           onClick={() => useSidebarStore.setRightOpen(!rightOpen)}
@@ -67,15 +79,17 @@ export function TitleBar() {
           <Icon name="hierarchy" size={16} />
         </button>
       ) : null}
-      <button
-        type="button"
-        onClick={() => emitOpenSettings('model')}
-        aria-label="设置"
-        title="设置"
-        className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
-      >
-        <Icon name="setting-2" size={16} />
-      </button>
+      {!isHome ? (
+        <button
+          type="button"
+          onClick={() => emitOpenSettings('model')}
+          aria-label="设置"
+          title="设置"
+          className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
+        >
+          <Icon name="setting-2" size={16} />
+        </button>
+      ) : null}
       {chrome.controls ? <WindowControls /> : null}
     </header>
   )

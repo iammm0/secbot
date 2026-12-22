@@ -4,7 +4,6 @@ import { useChat } from '@/hooks/useChat'
 import { useSessionStore } from '@/hooks/useSessionStore'
 import { ChatInput } from '@/components/ChatInput'
 import { HitlPrompt } from '@/components/HitlPrompt'
-import { PhaseRail } from '@/components/PhaseRail'
 import { StatusBar } from '@/components/StatusBar'
 import { ErrorBlock, ReportBlock } from '@/components/blocks/BlockRouter'
 import { TimelineList } from '@/components/blocks/TimelineList'
@@ -139,17 +138,6 @@ function SessionView() {
       }
     }}>
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      {(streaming || paused || hitlPending) && (
-        <PhaseRail
-          phase={paused ? 'paused' : streamState?.phase}
-          timeline={streamState?.timeline}
-          hasReport={Boolean(streamState?.report)}
-          elapsedMs={taskElapsedMs}
-          busy={streaming}
-          paused={paused && !streaming}
-          awaiting={Boolean(hitlPending)}
-        />
-      )}
       <div
         ref={scrollRef}
         onScroll={handleScroll}
