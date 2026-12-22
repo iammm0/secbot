@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  estimateMessagesTokens,
-  fitChatMessagesToBudget,
-} from './fit-chat-messages-to-budget';
+import { estimateMessagesTokens, fitChatMessagesToBudget } from './fit-chat-messages-to-budget';
 import { getModelWindow } from './model-context-window';
 
 describe('fitChatMessagesToBudget', () => {

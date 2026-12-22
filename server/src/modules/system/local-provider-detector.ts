@@ -116,9 +116,7 @@ interface CcSwitchSettings {
 }
 
 /** 从 cc-switch settings_config.modelCatalog 抽取可请求的模型 id */
-export function modelIdsFromCcSwitchCatalog(
-  catalog?: CcSwitchSettings['modelCatalog'],
-): string[] {
+export function modelIdsFromCcSwitchCatalog(catalog?: CcSwitchSettings['modelCatalog']): string[] {
   const ids = new Set<string>();
   for (const item of catalog?.models ?? []) {
     const primary = (item.model ?? item.id ?? item.name ?? '').trim();
@@ -223,13 +221,14 @@ async function detectCcSwitch(
           (env.ANTHROPIC_AUTH_TOKEN ?? '').trim() || (env.ANTHROPIC_API_KEY ?? '').trim();
         const baseUrl = (env.ANTHROPIC_BASE_URL ?? '').trim();
         const catalogIds = modelIdsFromCcSwitchCatalog(parsed.modelCatalog);
-        const model = (
-          env.ANTHROPIC_MODEL ??
-          env.ANTHROPIC_DEFAULT_SONNET_MODEL ??
-          env.ANTHROPIC_DEFAULT_OPUS_MODEL ??
-          catalogIds[0] ??
-          ''
-        ).trim() || null;
+        const model =
+          (
+            env.ANTHROPIC_MODEL ??
+            env.ANTHROPIC_DEFAULT_SONNET_MODEL ??
+            env.ANTHROPIC_DEFAULT_OPUS_MODEL ??
+            catalogIds[0] ??
+            ''
+          ).trim() || null;
         if (!token || !baseUrl) continue;
         out.push({
           id: `cc-switch:${row.id}`,

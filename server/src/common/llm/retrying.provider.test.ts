@@ -17,10 +17,13 @@ function provider(overrides: Partial<LLMProvider> = {}): LLMProvider {
 
 describe('withLlmRetries', () => {
   it('retries connection and temporary upstream errors with exponential backoff', async () => {
-    const chat = vi.fn()
-      .mockRejectedValueOnce(Object.assign(new Error('fetch failed'), {
-        cause: Object.assign(new Error('connection reset'), { code: 'ECONNRESET' }),
-      }))
+    const chat = vi
+      .fn()
+      .mockRejectedValueOnce(
+        Object.assign(new Error('fetch failed'), {
+          cause: Object.assign(new Error('connection reset'), { code: 'ECONNRESET' }),
+        }),
+      )
       .mockRejectedValueOnce(new Error('HTTP 503 upstream unavailable'))
       .mockResolvedValue('answer');
     const llm = withLlmRetries(provider({ chat }), { wait: noWait });
@@ -39,7 +42,9 @@ describe('withLlmRetries', () => {
       Object.assign(new Error('request was aborted'), { name: 'AbortError' }),
     ]) {
       const chat = vi.fn().mockRejectedValue(error);
-      await expect(withLlmRetries(provider({ chat }), { wait: noWait }).chat(messages)).rejects.toBe(error);
+      await expect(
+        withLlmRetries(provider({ chat }), { wait: noWait }).chat(messages),
+      ).rejects.toBe(error);
       expect(chat).toHaveBeenCalledTimes(1);
     }
     expect(noWait).not.toHaveBeenCalled();
@@ -48,13 +53,15 @@ describe('withLlmRetries', () => {
   it('stops after the configured number of attempts', async () => {
     const error = new Error('HTTP 502 bad gateway');
     const chat = vi.fn().mockRejectedValue(error);
-    await expect(withLlmRetries(provider({ chat }), { maxAttempts: 2, wait: noWait }).chat(messages))
-      .rejects.toBe(error);
+    await expect(
+      withLlmRetries(provider({ chat }), { maxAttempts: 2, wait: noWait }).chat(messages),
+    ).rejects.toBe(error);
     expect(chat).toHaveBeenCalledTimes(2);
   });
 
   it('retries a stream failure before content, but never duplicates partial output', async () => {
-    const retryBeforeOutput = vi.fn()
+    const retryBeforeOutput = vi
+      .fn()
       .mockRejectedValueOnce(new Error('fetch failed'))
       .mockImplementationOnce(async (_messages, onChunk) => {
         onChunk('answer');
@@ -71,8 +78,12 @@ describe('withLlmRetries', () => {
       onChunk('partial');
       throw partialError;
     });
-    await expect(withLlmRetries(provider({ chatStream: failAfterOutput }), { wait: noWait })
-      .chatStream(messages, () => undefined)).rejects.toBe(partialError);
+    await expect(
+      withLlmRetries(provider({ chatStream: failAfterOutput }), { wait: noWait }).chatStream(
+        messages,
+        () => undefined,
+      ),
+    ).rejects.toBe(partialError);
     expect(failAfterOutput).toHaveBeenCalledTimes(1);
   });
 

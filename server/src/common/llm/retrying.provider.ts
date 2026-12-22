@@ -39,10 +39,14 @@ export function isRetryableLlmError(error: unknown): boolean {
   const text = errorText(error);
   if (/\b(aborterror|aborted|abort_err)\b/.test(text)) return false;
   if (/\bhttp\s+(408|425|429|5\d{2})\b/.test(text)) return true;
-  return /\b(econnrefused|econnreset|ehostunreach|enetunreach|eai_again|enotfound|etimedout|epipe|und_err_connect_timeout)\b/.test(text)
-    || text.includes('fetch failed')
-    || text.includes('socket hang up')
-    || text.includes('networkerror');
+  return (
+    /\b(econnrefused|econnreset|ehostunreach|enetunreach|eai_again|enotfound|etimedout|epipe|und_err_connect_timeout)\b/.test(
+      text,
+    ) ||
+    text.includes('fetch failed') ||
+    text.includes('socket hang up') ||
+    text.includes('networkerror')
+  );
 }
 
 async function retryRequest<T>(
@@ -78,10 +82,11 @@ export function withLlmRetries<T extends LLMProvider>(
         return (messages: ChatMessage[], onChunk: (chunk: string) => void) => {
           let emittedContent = false;
           return retryRequest(
-            () => target.chatStream(messages, (chunk) => {
-              if (chunk) emittedContent = true;
-              onChunk(chunk);
-            }),
+            () =>
+              target.chatStream(messages, (chunk) => {
+                if (chunk) emittedContent = true;
+                onChunk(chunk);
+              }),
             maxAttempts,
             wait,
             (error) => !emittedContent && isRetryableLlmError(error),

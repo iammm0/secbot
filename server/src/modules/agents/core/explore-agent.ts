@@ -155,9 +155,7 @@ export class ExploreAgent extends BaseAgent {
     try {
       for (let iteration = 1; iteration <= maxIterations; iteration++) {
         throwIfAborted(abortSignal, { originalMessage: userInput, progressNote: '探索阶段中断' });
-        const thought = await this.llm.chat(
-          fitChatMessagesToBudget(messages, this.llm.model),
-        );
+        const thought = await this.llm.chat(fitChatMessagesToBudget(messages, this.llm.model));
         throwIfAborted(abortSignal, {
           originalMessage: userInput,
           progressNote: thought.slice(0, 4000),
@@ -289,9 +287,7 @@ export class ExploreAgent extends BaseAgent {
             'facts:[] 并在 unresolved 中说明缺什么。',
         });
         try {
-          const lastTry = await this.llm.chat(
-            fitChatMessagesToBudget(messages, this.llm.model),
-          );
+          const lastTry = await this.llm.chat(fitChatMessagesToBudget(messages, this.llm.model));
           patch = this.extractPatch(lastTry) ?? this.extractPatch(lastThought);
         } catch {
           patch = null;

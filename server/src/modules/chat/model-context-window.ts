@@ -141,8 +141,7 @@ function envContextWindowOverride(): number | null {
     return null;
   }
   const parsed = Number.parseInt(raw, 10);
-  cachedEnvContextWindow =
-    Number.isFinite(parsed) && parsed >= 2_048 ? parsed : null;
+  cachedEnvContextWindow = Number.isFinite(parsed) && parsed >= 2_048 ? parsed : null;
   return cachedEnvContextWindow;
 }
 

@@ -587,14 +587,21 @@ export class SystemService {
 
   /** 探测本机已配置的模型代理（cc-switch / Claude Code / Codex），仅读不写，Key 一律脱敏 */
   async listLocalProviders(): Promise<LocalProviderListResponseDto> {
-    const isImported = (target: LocalProviderTarget, baseUrl: string, apiKey?: string, model?: string | null): boolean => {
+    const isImported = (
+      target: LocalProviderTarget,
+      baseUrl: string,
+      apiKey?: string,
+      model?: string | null,
+    ): boolean => {
       const stored = this.db.getConfig(`${target}_base_url`)?.value.trim() ?? '';
       const storedKey = this.db.getConfig(`${target}_api_key`)?.value.trim() ?? '';
       const storedModel = this.db.getConfig(`${target}_model`)?.value.trim() ?? '';
-      return stored !== '' &&
+      return (
+        stored !== '' &&
         stored.replace(/\/+$/, '') === baseUrl.replace(/\/+$/, '') &&
         (!apiKey || storedKey === apiKey) &&
-        (!model || storedModel === model);
+        (!model || storedModel === model)
+      );
     };
     const candidates = (await detectLocalProviders(isImported)).map((candidate) => ({
       id: candidate.id,
@@ -642,7 +649,10 @@ export class SystemService {
     if (!keyResult.success) return keyResult;
 
     if (candidate.model?.trim()) {
-      const modelResult = await this.setProviderSettings({ provider, model: candidate.model.trim() });
+      const modelResult = await this.setProviderSettings({
+        provider,
+        model: candidate.model.trim(),
+      });
       if (!modelResult.success) return modelResult;
     }
 

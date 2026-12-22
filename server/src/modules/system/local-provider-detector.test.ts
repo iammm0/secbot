@@ -120,11 +120,9 @@ describe('detectLocalProviders', () => {
     const home = makeHome();
     seedCcSwitch(home);
     const { findCcSwitchModelsForEndpoint } = await import('./local-provider-detector');
-    const models = await findCcSwitchModelsForEndpoint(
-      'https://ark.example.com/api/',
-      'codex',
-      { home },
-    );
+    const models = await findCcSwitchModelsForEndpoint('https://ark.example.com/api/', 'codex', {
+      home,
+    });
     expect(models).toEqual(
       expect.arrayContaining(['gpt-6.1-sol', 'deepseek-v4-pro', 'deepseek-v4-flash']),
     );
@@ -229,19 +227,33 @@ experimental_bearer_token = "ark-toml-token"
       PRIMARY KEY (id, app_type)
     )`);
     const insert = db.prepare('INSERT INTO providers VALUES (?, ?, ?, ?, ?)');
-    for (const [id, model, current] of [['old', 'model-old', 0], ['active', 'model-active', 1]]) {
-      insert.run(id, 'claude', id, JSON.stringify({ env: {
-        ANTHROPIC_AUTH_TOKEN: `key-${id}`,
-        ANTHROPIC_BASE_URL: 'https://shared.example.com',
-        ANTHROPIC_DEFAULT_SONNET_MODEL: model,
-      } }), current);
+    for (const [id, model, current] of [
+      ['old', 'model-old', 0],
+      ['active', 'model-active', 1],
+    ]) {
+      insert.run(
+        id,
+        'claude',
+        id,
+        JSON.stringify({
+          env: {
+            ANTHROPIC_AUTH_TOKEN: `key-${id}`,
+            ANTHROPIC_BASE_URL: 'https://shared.example.com',
+            ANTHROPIC_DEFAULT_SONNET_MODEL: model,
+          },
+        }),
+        current,
+      );
     }
     db.close();
 
     const candidates = await detectLocalProviders(neverImported, { home });
     expect(candidates).toHaveLength(1);
     expect(candidates[0]).toMatchObject({
-      id: 'cc-switch:active', isCurrent: true, model: 'model-active', apiKey: 'key-active',
+      id: 'cc-switch:active',
+      isCurrent: true,
+      model: 'model-active',
+      apiKey: 'key-active',
     });
   });
 

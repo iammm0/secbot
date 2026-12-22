@@ -163,6 +163,10 @@ export function createLLM(config: LLMConfig = {}): LLMProvider {
     }
   }
 
-  _cachedLLM = { instance: wrapLlmWithTrace(withLlmRetries(instance)), key: cacheKey, ts: Date.now() };
+  _cachedLLM = {
+    instance: wrapLlmWithTrace(withLlmRetries(instance)),
+    key: cacheKey,
+    ts: Date.now(),
+  };
   return _cachedLLM.instance;
 }
