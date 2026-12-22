@@ -15,11 +15,51 @@ export interface ModelWindow {
   reserveForSystem: number;
 }
 
+/** 仅在明确小窗口老型号上使用 */
 const DEFAULT_WINDOW: ModelWindow = {
   context: 8_192,
   reserveForOutput: 1_500,
   reserveForSystem: 1_500,
 };
+
+/** 未登记的中转 / 自定义 model id 的默认估计（仪表盘与预算切片） */
+const LARGE_CONTEXT_DEFAULT: ModelWindow = {
+  context: 128_000,
+  reserveForOutput: 4_000,
+  reserveForSystem: 2_000,
+};
+
+const SMALL_MODEL_HINTS: RegExp[] = [
+  /^gpt-4$/,
+  /^gpt-4-\d{4}/,
+  /^gpt-3\.5/,
+  /^llama3\.2/,
+  /^llama3$/,
+  /(?:^|[-_:])8k(?:$|[-_:])/i,
+];
+
+function isLikelySmallContextModel(lower: string): boolean {
+  return SMALL_MODEL_HINTS.some((pattern) => pattern.test(lower));
+}
+
+function inferUnknownModelWindow(lower: string): ModelWindow {
+  if (isLikelySmallContextModel(lower)) return DEFAULT_WINDOW;
+  if (
+    /^gpt-[5-9]/.test(lower) ||
+    /gpt-[5-9]/.test(lower) ||
+    lower.includes('o1') ||
+    lower.includes('o3')
+  ) {
+    return MODEL_WINDOW_TABLE['gpt-4o'];
+  }
+  if (lower.includes('claude') || lower.includes('gemini') || lower.includes('grok')) {
+    return MODEL_WINDOW_TABLE['claude-sonnet-4'];
+  }
+  if (lower.includes('qwen') || lower.includes('glm') || lower.includes('moonshot')) {
+    return MODEL_WINDOW_TABLE['qwen-plus'];
+  }
+  return LARGE_CONTEXT_DEFAULT;
+}
 
 /** 表中 key 已经小写化，匹配时做大小写规整 */
 const MODEL_WINDOW_TABLE: Record<string, ModelWindow> = {
@@ -118,9 +158,9 @@ function applyEnvOverrides(window: ModelWindow): ModelWindow {
 }
 
 export function getModelWindow(modelName?: string | null): ModelWindow {
-  if (!modelName) return applyEnvOverrides(DEFAULT_WINDOW);
+  if (!modelName) return applyEnvOverrides(LARGE_CONTEXT_DEFAULT);
   const lower = modelName.toLowerCase().trim();
-  if (!lower) return applyEnvOverrides(DEFAULT_WINDOW);
+  if (!lower) return applyEnvOverrides(LARGE_CONTEXT_DEFAULT);
   if (MODEL_WINDOW_TABLE[lower]) return applyEnvOverrides(MODEL_WINDOW_TABLE[lower]);
   /** 子串匹配（如 "claude-3-5-sonnet-20241022" -> "claude-3-5-sonnet"），优先匹配最长键 */
   for (const key of TABLE_KEYS_BY_LENGTH_DESC) {
@@ -131,7 +171,7 @@ export function getModelWindow(modelName?: string | null): ModelWindow {
   if (lower.includes('deepseek')) {
     return applyEnvOverrides(DEEPSEEK_FAMILY_WINDOW);
   }
-  return applyEnvOverrides(DEFAULT_WINDOW);
+  return applyEnvOverrides(inferUnknownModelWindow(lower));
 }
 
 /**

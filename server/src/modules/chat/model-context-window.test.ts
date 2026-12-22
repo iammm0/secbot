@@ -19,6 +19,16 @@ describe('getModelWindow', () => {
     expect(getModelWindow('ark-deepseek-custom-v9').context).toBe(128_000);
   });
 
+  it('treats cc-switch style gpt-6 ids as large context', () => {
+    expect(getModelWindow('gpt-6.2-astra').context).toBe(128_000);
+    expect(getModelWindow('gpt-6.1-sol').context).toBe(128_000);
+  });
+
+  it('keeps legacy small models on 8k', () => {
+    expect(getModelWindow('gpt-4').context).toBe(8_192);
+    expect(getModelWindow('llama3.2').context).toBe(8_192);
+  });
+
   it('honors SECBOT_CONTEXT_WINDOW override', () => {
     process.env.SECBOT_CONTEXT_WINDOW = '64000';
     resetModelWindowEnvCacheForTests();
