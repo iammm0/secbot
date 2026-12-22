@@ -72,8 +72,6 @@ function phaseLabel(streaming: boolean, paused?: boolean, phase?: string, detail
 }
 
 interface TopStatusBarProps {
-  mode: string;
-  agent: string;
   backendUrl: string;
   usage: ContextUsageSnapshot | null;
   streaming: boolean;
@@ -84,8 +82,6 @@ interface TopStatusBarProps {
 }
 
 export function TopStatusBar({
-  mode,
-  agent,
   backendUrl,
   usage,
   streaming,
@@ -105,18 +101,11 @@ export function TopStatusBar({
     <Box
       flexShrink={0}
       flexDirection="row"
-      justifyContent="space-between"
+      justifyContent="flex-end"
       paddingLeft={2}
       paddingRight={2}
     >
-      <Box flexShrink={1} minWidth={0}>
-        <Text wrap="truncate">
-          <Text color={theme.textMuted}>
-            {mode} · {agent}
-          </Text>
-        </Text>
-      </Box>
-      <Box flexShrink={0} marginLeft={2}>
+      <Box flexShrink={0}>
         <Text wrap="truncate">
           <Text color={streaming || paused ? theme.warning : theme.textMuted}>
             {phaseLabel(streaming, paused, phase, detail)}

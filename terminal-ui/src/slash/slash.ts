@@ -25,7 +25,7 @@ export const HELP_TOOLS_TEXT = `SECBOT 集成的安全工具
 【其他】
   OSINT、协议探测、报告、云安全、系统命令等
 
-【高级（仅 SuperHackbot，需确认）】
+【高级利用（须在授权范围内）】
   attack_test   — 攻击测试
   exploit       — 漏洞利用
 
@@ -93,12 +93,6 @@ export function parseSlash(
       },
     };
   }
-  if (cmd === '/agent') {
-    const arg = parts[1]?.toLowerCase();
-    const agent = arg === 'super' || arg === 'superhackbot' ? 'superhackbot' : 'hackbot';
-    return { handled: true };
-  }
-
   // /help — 与后端 GET /api/commands 同源文案，失败时回退静态文本
   if (cmd === '/help') {
     return {
@@ -110,15 +104,6 @@ export function parseSlash(
         } catch {
           return HELP_TOOLS_TEXT;
         }
-      },
-    };
-  }
-  if (cmd === '/list-agents') {
-    return {
-      handled: true,
-      fetchThen: async () => {
-        const r = await api.get<{ agents: Array<{ type: string; name: string; description: string }> }>('/api/agents');
-        return (r.agents ?? []).map((a) => `${a.type}: ${a.name} — ${a.description}`).join('\n');
       },
     };
   }
@@ -293,19 +278,6 @@ export function parseSlash(
   }
 
   return { handled: false };
-}
-
-export function getAgentFromState(
-  input: string,
-  currentAgent: string
-): string {
-  const parts = input.trim().split(/\s+/);
-  const cmd = (parts[0] ?? '').toLowerCase();
-  if (cmd !== '/agent') return currentAgent;
-  const arg = parts[1]?.toLowerCase();
-  if (arg === 'super' || arg === 'superhackbot') return 'superhackbot';
-  if (arg === 'secbot-cli' || arg === 'hackbot' || arg === 'default') return 'hackbot';
-  return currentAgent;
 }
 
 export function getModeFromSlash(input: string): ChatMode | null {

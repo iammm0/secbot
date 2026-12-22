@@ -18,7 +18,6 @@ import { ExternalIntegrationDialog } from './components/ExternalIntegrationDialo
 import { ExecGoConfigDialog } from './components/ExecGoConfigDialog.js';
 import { LogLevelDialog } from './components/LogLevelDialog.js';
 import { RestResultDialog } from './components/RestResultDialog.js';
-import { AgentSelectDialog } from './components/AgentSelectDialog.js';
 import { SessionSelectDialog } from './components/SessionSelectDialog.js';
 import { ToolsDialog } from './components/ToolsDialog.js';
 import { TopologyDialog } from './components/TopologyDialog.js';
@@ -118,7 +117,6 @@ export function App({ columns: propsColumns, rows: propsRows }: AppProps) {
 
   useEffect(() => {
     const unregs = [
-      register({ title: '切换智能体', value: '/agent', category: '会话', slash: '/agent', onSelect: ({ close }) => { close(); dialog.replace(<AgentSelectDialog />); } }),
       register({
         title: '节点管理（新建节点）',
         value: '/nodes',
@@ -166,25 +164,6 @@ export function App({ columns: propsColumns, rows: propsRows }: AppProps) {
             <RestResultDialog
               title="SECBOT 帮助"
               fetchContent={() => Promise.resolve(HELP_TOOLS_TEXT)}
-            />
-          );
-        },
-      }),
-      register({
-        title: '列出智能体（详情）',
-        value: '/list-agents',
-        category: 'REST',
-        slash: '/list-agents',
-        onSelect: ({ close }) => {
-          close();
-          dialog.replace(
-            <RestResultDialog
-              title="智能体列表"
-              fetchContent={() =>
-                api.get<{ agents: Array<{ type: string; name: string; description: string }> }>('/api/agents').then((r) =>
-                  (r.agents ?? []).map((a) => `${a.type}: ${a.name} — ${a.description}`).join('\n')
-                )
-              }
             />
           );
         },
@@ -335,10 +314,6 @@ export function App({ columns: propsColumns, rows: propsRows }: AppProps) {
     // 已有弹窗时不要打开命令面板，否则会 replace 掉当前弹窗（如 /model），表现为「闪退」
     if (!hasOpenDialog && keybind.match('command_list', evt)) {
       dialog.replace(<CommandPanel />, () => dialog.clear());
-      return;
-    }
-    if (!hasOpenDialog && keybind.match('agent_switch', evt)) {
-      trigger('/agent');
       return;
     }
   });

@@ -31,7 +31,7 @@ export const HELP_TOOLS_TEXT = `SECBOT 集成的安全工具
 【其他】
   OSINT、协议探测、报告、云安全、系统命令等
 
-【高级（仅 SuperHackbot，需确认）】
+【高级利用（须在授权范围内）】
   attack_test    — 攻击测试
   exploit        — 漏洞利用
 
@@ -39,7 +39,6 @@ export const HELP_TOOLS_TEXT = `SECBOT 集成的安全工具
 
 export const SLASH_COMMANDS: SlashCommand[] = [
   { slash: '/help', title: '帮助（集成安全工具）', category: 'REST' },
-  { slash: '/list-agents', title: '列出智能体', category: 'REST' },
   { slash: '/model', title: '模型配置', category: '设置' },
   { slash: '/nodes', title: '节点管理', category: '设置' },
   { slash: '/jev', title: 'Jev 判断层', category: '设置' },
@@ -138,20 +137,6 @@ export function resolveSlash(input: string): SlashRun | null {
         } catch {
           return HELP_TOOLS_TEXT
         }
-      },
-    }
-  }
-  if (cmd === '/list-agents') {
-    return {
-      kind: 'dialog',
-      title: '智能体列表',
-      load: async () => {
-        const response = await fetch('/api/agents')
-        const data = await readApi<{ agents: Array<{ type: string; name: string; description: string }> }>(
-          response,
-          '加载智能体失败',
-        )
-        return (data.agents ?? []).map(agent => `${agent.type}: ${agent.name} — ${agent.description}`).join('\n') || '没有智能体'
       },
     }
   }

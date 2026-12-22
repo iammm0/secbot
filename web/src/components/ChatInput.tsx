@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AgentPicker } from '@/components/AgentPicker'
 import { Icon } from '@/components/Icon'
 import { InputModelPicker } from '@/components/InputModelPicker'
 import { SlashMenu } from '@/components/SlashMenu'
@@ -217,7 +216,6 @@ export function ChatInput({
 
         <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
           <div className="flex min-w-0 items-center gap-2">
-            <AgentPicker disabled={streaming} />
             <InputModelPicker disabled={streaming} />
             {streaming ? (
               <span className="hidden items-center gap-1.5 font-mono text-[10px] text-warning sm:inline-flex">

@@ -29,7 +29,7 @@ export const HELP_TOOLS_TEXT = `SECBOT 集成的安全工具
 【其他】
   OSINT、协议探测、报告、云安全、系统命令等
 
-【高级（仅 SuperHackbot，需确认）】
+【高级利用（须在授权范围内）】
   attack_test    — 攻击测试
   exploit        — 漏洞利用
 
@@ -39,13 +39,6 @@ export const COMMAND_CATALOG: CommandCatalogItem[] = [
   {
     slash: '/help',
     title: '帮助（集成安全工具）',
-    category: 'REST',
-    kind: 'api',
-    clients: ['tui', 'web', 'desktop'],
-  },
-  {
-    slash: '/list-agents',
-    title: '列出智能体',
     category: 'REST',
     kind: 'api',
     clients: ['tui', 'web', 'desktop'],
@@ -148,7 +141,6 @@ export const COMMAND_CATALOG: CommandCatalogItem[] = [
     kind: 'client',
     clients: ['tui', 'web', 'desktop'],
   },
-  { slash: '/agent', title: '切换智能体', category: '会话', kind: 'client', clients: ['tui'] },
   { slash: '/log-level', title: '日志级别', category: '设置', kind: 'client', clients: ['tui'] },
   { slash: '/logs', title: '查看日志', category: '设置', kind: 'client', clients: ['tui'] },
   { slash: '/tasks', title: '当前任务', category: '会话', kind: 'client', clients: ['tui'] },

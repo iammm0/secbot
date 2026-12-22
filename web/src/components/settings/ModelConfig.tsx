@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { AGENT_CHANGED_EVENT, getPreferredAgent, setPreferredAgent } from '@/hooks/useChat'
 
 type InferenceMode = 'online' | 'local'
 type ProviderGroup = 'overseas' | 'china' | 'relay' | 'local'
@@ -97,13 +96,6 @@ export function ModelConfig() {
   const [modelError, setModelError] = useState('')
   const [message, setMessage] = useState('')
   const [pendingProvider, setPendingProvider] = useState<{ id: string; name: string } | null>(null)
-  const [agent, setAgent] = useState(getPreferredAgent)
-
-  useEffect(() => {
-    const sync = () => setAgent(getPreferredAgent())
-    window.addEventListener(AGENT_CHANGED_EVENT, sync)
-    return () => window.removeEventListener(AGENT_CHANGED_EVENT, sync)
-  }, [])
   const [localCandidates, setLocalCandidates] = useState<LocalCandidate[] | null>(null)
   const [localLoading, setLocalLoading] = useState(false)
   const [pendingImport, setPendingImport] = useState<LocalCandidate | null>(null)
@@ -290,17 +282,18 @@ export function ModelConfig() {
     setSaving(true)
     setMessage('')
     try {
-      await request<{ success: boolean; message: string }>('/api/system/config/import-local-provider', {
+      const result = await request<{ success: boolean; message: string }>('/api/system/config/import-local-provider', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ candidateId: pendingImport.id, activate: true }),
       })
+      if (!result.success) throw new Error(result.message || '导入失败')
       setLocalCandidates(previous =>
         (previous ?? []).map(item =>
           item.id === pendingImport.id ? { ...item, alreadyImported: true } : item,
         ),
       )
-      setMessage(`已导入本机代理：${pendingImport.sourceLabel}`)
+      setMessage(result.message || `已导入本机代理：${pendingImport.sourceLabel}`)
       setPendingImport(null)
       // 导入并切换后刷新厂商列表与当前模型
       void request<{ providers: Provider[] }>('/api/system/config/providers')
@@ -347,34 +340,6 @@ export function ModelConfig() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h3 className="text-xs uppercase tracking-wider text-text-dim mb-2">智能体</h3>
-        <div className="flex flex-wrap gap-2">
-          {([
-            { id: 'hackbot', name: 'Hackbot', hint: '敏感操作需批准' },
-            { id: 'superhackbot', name: 'SuperHackbot', hint: '完全自动（含敏感）' },
-          ] as const).map(item => (
-            <button
-              type="button"
-              key={item.id}
-              onClick={() => {
-                setPreferredAgent(item.id)
-                setAgent(item.id)
-              }}
-              className={`px-3 py-1.5 rounded text-xs font-mono transition-all ${
-                agent === item.id
-                  ? 'bg-primary/20 text-primary border border-primary/40'
-                  : 'bg-hover text-text-dim border border-border hover:border-text-dim/40'
-              }`}
-            >
-              {item.name}
-              {agent === item.id ? <span className="ml-1">✓</span> : null}
-              <span className="ml-2 text-[10px] text-text-dim">{item.hint}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div>
         <h3 className="text-xs uppercase tracking-wider text-text-dim mb-2">推理方式</h3>
         <div className="flex flex-wrap gap-2">

@@ -14,7 +14,7 @@ import type { FoldableBlockInfo } from "../components/MainContent.js";
 import { SlashSuggestions } from "../components/SlashSuggestions.js";
 import { useMouseScroll } from "../hooks/useMouseScroll.js";
 import { getMouseEmitter, sanitizeInputValue } from "../hooks/mouseFilter.js";
-import { parseSlash, getAgentFromState } from "../slash/slash.js";
+import { parseSlash } from "../slash/slash.js";
 import {
   useSync,
   useLocal,
@@ -131,7 +131,7 @@ export function SessionView({
     newSession,
     currentRoundChatMode,
   } = sync;
-  const { agent, setAgent } = local;
+  const { agent } = local;
   const backendUrl = useMemo(() => getBaseUrl(), []);
   const taskPanelAvailable = columns >= TASK_PANEL_MIN_COLUMNS;
   const taskPanelWidth = columns >= TASK_PANEL_WIDE_COLUMNS ? 34 : 30;
@@ -569,10 +569,6 @@ export function SessionView({
       toggleNearestFoldable();
       return;
     }
-    if (keybind.match("agent_switch", evt)) {
-      trigger("/agent");
-      return;
-    }
     if (keybind.match("page_up", evt)) {
       setScrollOffset((s) => Math.max(0, s - contentHeight));
       return;
@@ -685,11 +681,10 @@ export function SessionView({
           (c) => c.slash && c.slash.toLowerCase() === cmd,
         );
         const chatOnlySlash = ["/ask", "/task"];
-        const restSlashUseParseSlash = ["/help", "/list-agents", "/tools", "/skills", "/skill", "/create-skill"];
+        const restSlashUseParseSlash = ["/help", "/tools", "/skills", "/skill", "/create-skill"];
         if (
           exact &&
           !chatOnlySlash.includes(cmd) &&
-          (cmd !== "/agent" || parts.length <= 1) &&
           !restSlashUseParseSlash.includes(cmd)
         ) {
           trigger(exact.value);
@@ -699,7 +694,6 @@ export function SessionView({
 
         const result = parseSlash(trimmed, { mode: "agent", agent });
         if (result.handled) {
-          setAgent(getAgentFromState(trimmed, agent));
           if (result.chat && result.chat.message) {
             sendMessage(
               result.chat.message,
@@ -746,7 +740,6 @@ export function SessionView({
             }
             const restTitles: Record<string, string> = {
               "/help": "SECBOT 帮助",
-              "/list-agents": "智能体列表",
               "/tools": "SECBOT 内置工具",
             };
             const title = restTitles[cmd] ?? "API 结果";
@@ -779,7 +772,6 @@ export function SessionView({
       agent,
       paused,
       sendMessage,
-      setAgent,
       inputValue,
       toBottom,
       dialog,
@@ -818,8 +810,6 @@ export function SessionView({
   return (
     <Box flexDirection="column" flexGrow={1} minHeight={0}>
       <TopStatusBar
-        mode="agent"
-        agent={agent}
         backendUrl={backendUrl}
         usage={streamState.contextUsage}
         streaming={streaming}

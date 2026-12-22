@@ -11,7 +11,7 @@ export interface LocalContextValue {
 
 const { Context, use: useLocal } = createSimpleContext<LocalContextValue>('Local');
 
-const defaultAgent = 'hackbot';
+const defaultAgent = 'superhackbot';
 
 export function LocalProvider({ children }: { children: React.ReactNode }) {
   const [agent, setAgent] = useState<string>(defaultAgent);

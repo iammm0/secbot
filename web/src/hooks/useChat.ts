@@ -47,20 +47,23 @@ const HISTORY_TTL_MS = 5 * 60 * 1000
 const AGENT_KEY = 'secbot-agent'
 export const AGENT_CHANGED_EVENT = 'secbot-agent-changed'
 
+const CANONICAL_AGENT = 'superhackbot'
+
 export function getPreferredAgent(): string {
   try {
-    const raw = (localStorage.getItem(AGENT_KEY) || 'hackbot').trim().toLowerCase()
-    if (raw === 'super' || raw === 'superhackbot') return 'superhackbot'
-    return 'hackbot'
+    const raw = (localStorage.getItem(AGENT_KEY) || CANONICAL_AGENT).trim().toLowerCase()
+    if (raw === 'hackbot' || raw === 'secbot-cli' || raw === 'super' || raw === 'superhackbot') {
+      return CANONICAL_AGENT
+    }
+    return CANONICAL_AGENT
   } catch {
-    return 'hackbot'
+    return CANONICAL_AGENT
   }
 }
 
-export function setPreferredAgent(agent: string) {
-  const id = agent === 'superhackbot' || agent === 'super' ? 'superhackbot' : 'hackbot'
+export function setPreferredAgent(_agent?: string) {
   try {
-    localStorage.setItem(AGENT_KEY, id)
+    localStorage.setItem(AGENT_KEY, CANONICAL_AGENT)
   } catch {
     /* ignore */
   }
