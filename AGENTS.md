@@ -60,6 +60,8 @@ Besides `thought_*`, `action_*`, `planning`, `report`, `response`, `done`, `erro
 | `SECBOT_REACT_MAX_ITERS` | Max ReAct iterations for Hackbot / SuperHackbot (default 20) |
 | `SECBOT_EXPLORE_MAX_ITERS` | Max ReAct iterations for `ExploreAgent` (default 6) |
 | `SECBOT_CONTEXT_DEBUG` | `1` / `true` → emit `context_debug` SSE |
+| `SECBOT_CONTEXT_WINDOW` | 覆盖静态模型表的上下文窗口 token 数（≥2048，用于自定义 model id） |
+| `SECBOT_CONTEXT_PROMPT_RATIO` | ContextAssembler `prompt_budget` 占可用输入的比例（0.2–0.95，默认 0.6） |
 | `SECBOT_ADAPTIVE_REPLAN` | `1` / `true` → enable adaptive replan after cancelled todos |
 | `SECBOT_EXECGO_ENABLED`, `SECBOT_EXECGO_SANDBOX` | ExecGo runtime switch (`1`/`true`) and sandbox profile (`process` vs `isolated` with Linux namespace and fallback prevention) |
 | `SECBOT_JEV_ENABLED`, `SECBOT_JEV_INTENT` / `QA_LIVE` / `ADAPTIVE` / `REACT_STOP` / `CONTEXT`, `TYPESAFE_API_KEY` | Optional Jev System One gates (`server/src/common/jev/`). All off by default; high-confidence accept, fail-open. Thresholds are starting points, not calibrated on Secbot data. |
