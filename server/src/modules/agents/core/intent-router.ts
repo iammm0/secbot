@@ -55,6 +55,19 @@ const INTENT_REPLY_SYSTEM_PROMPT =
   '  "clarify_question": null\n' +
   '}';
 
+const SMALL_TALK_REPLY_SYSTEM_PROMPT =
+  '你是 Secbot 的对话助手。用户本轮只是问候、感谢、寒暄、表情或简短确认，没有要求执行安全任务。\n\n' +
+  SECBOT_GLOBAL_BRIEF +
+  '\n\n要求：\n' +
+  '- 用 1–3 句自然、友好、专业的中文回复（用户用英文则用英文）。\n' +
+  '- 可轻轻带出「授权范围内的安全助手」身份，但不要罗列工具、不要推销、不要编造扫描/利用结果。\n' +
+  '- 若上下文里有暂停任务、focus、pinned 事实，可礼貌问一句是否继续，不要展开长篇说明。\n' +
+  '- 遵守用户自定义指令。\n\n' +
+  '严格 JSON（不要 Markdown 代码块）：\n' +
+  '{\n' +
+  '  "direct_response": "给用户看的完整回复"\n' +
+  '}';
+
 const SMALL_TALK_HINTS = [
   '你好',
   '嗨',
@@ -146,13 +159,20 @@ export class IntentRouter {
 
   async classify(args: IntentRouteArgs): Promise<IntentDecision> {
     const heuristic = this.heuristic(args.userInput);
-    const fast = this.fastPath(heuristic);
-    if (fast) return fast;
+    const smallTalkEarly = await this.tryNaturalSmallTalk(args, heuristic);
+    if (smallTalkEarly) return smallTalkEarly;
 
     const jevDecision = await classifyIntentWithJev(this.buildJevState(args), this.jev);
     if (jevDecision) {
-      if (jevDecision.intent === 'meta' || jevDecision.intent === 'clarify_needed') {
-        const written = await this.writeIntentReply(args, jevDecision.intent);
+      if (
+        jevDecision.intent === 'meta' ||
+        jevDecision.intent === 'clarify_needed' ||
+        jevDecision.intent === 'small_talk'
+      ) {
+        const written =
+          jevDecision.intent === 'small_talk'
+            ? { directResponse: await this.writeSmallTalkReply(args), clarifyQuestion: null }
+            : await this.writeIntentReply(args, jevDecision.intent);
         return this.mergeWithHeuristic(
           {
             intent: jevDecision.intent,
@@ -162,7 +182,8 @@ export class IntentRouter {
             focus: heuristic.focus,
             directResponse: written.directResponse,
             clarifyQuestion: written.clarifyQuestion,
-            rationale: 'jev + llm reply',
+            rationale:
+              jevDecision.intent === 'small_talk' ? 'jev + small_talk reply' : 'jev + llm reply',
           },
           heuristic,
           args,
@@ -175,8 +196,7 @@ export class IntentRouter {
           needsExplore: jevDecision.needsExplore,
           needsReport: jevDecision.needsReport,
           focus: heuristic.focus,
-          directResponse:
-            jevDecision.intent === 'small_talk' ? '收到～有需要执行的安全任务随时说。' : null,
+          directResponse: null,
           clarifyQuestion: null,
           rationale: 'jev',
         },
@@ -204,22 +224,28 @@ export class IntentRouter {
     } catch {
       /* LLM 不可用 / 解析失败：走启发式 */
     }
-    return this.fallback(heuristic);
+    return await this.fallback(heuristic, args);
   }
 
-  /** 明显闲聊且无任务词时跳过分类 LLM；meta 仍走 LLM 以便带上工具目录 */
-  private fastPath(heuristic: ReturnType<IntentRouter['heuristic']>): IntentDecision | null {
+  /**
+   * 明显寒暄：跳过六类分类 LLM，但仍用轻量写手生成自然回复（不进 ReAct）。
+   */
+  private async tryNaturalSmallTalk(
+    args: IntentRouteArgs,
+    heuristic: ReturnType<IntentRouter['heuristic']>,
+  ): Promise<IntentDecision | null> {
     if (heuristic.isTask || heuristic.hasUnknownEntity || heuristic.isMeta) return null;
     if (!heuristic.isSmallTalk) return null;
+    const directResponse = await this.writeSmallTalkReply(args);
     return {
       intent: 'small_talk',
       confidence: 0.92,
       needsExplore: false,
       needsReport: false,
       focus: heuristic.focus,
-      directResponse: '收到～有需要执行的安全任务随时说。',
+      directResponse,
       clarifyQuestion: null,
-      rationale: 'fast-path small_talk',
+      rationale: directResponse ? 'small_talk reply llm' : 'small_talk (reply fallback)',
     };
   }
 
@@ -262,6 +288,31 @@ export class IntentRouter {
       /\n\n请结合以上 Secbot 全局信息与会话上下文分类，并按 JSON 输出。$/,
       '',
     );
+  }
+
+  private async writeSmallTalkReply(args: IntentRouteArgs): Promise<string | null> {
+    const recentSliced = (args.recentMessages ?? []).slice(-6).map((m) => ({
+      role: m.role,
+      content: clipText(m.content, 480),
+    }));
+    const promptBody = this.buildUserPrompt(args).replace(
+      /\n\n请结合以上 Secbot 全局信息与会话上下文分类，并按 JSON 输出。$/,
+      '\n\n请结合会话上下文写寒暄回复。',
+    );
+    const messages: ChatMessage[] = [
+      { role: 'system', content: SMALL_TALK_REPLY_SYSTEM_PROMPT },
+      ...recentSliced,
+      { role: 'user', content: promptBody },
+    ];
+    try {
+      const raw = await this.llm.chat(messages);
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) return null;
+      const obj = JSON.parse(match[0]) as Record<string, unknown>;
+      return toNullableString(obj.direct_response);
+    } catch {
+      return null;
+    }
   }
 
   private async writeIntentReply(
@@ -345,20 +396,27 @@ export class IntentRouter {
     };
   }
 
-  private fallback(heuristic: ReturnType<IntentRouter['heuristic']>): IntentDecision {
+  private async fallback(
+    heuristic: ReturnType<IntentRouter['heuristic']>,
+    args: IntentRouteArgs,
+  ): Promise<IntentDecision> {
     let intent: Intent = 'qa';
     if (heuristic.isSmallTalk) intent = 'small_talk';
     else if (heuristic.isMeta) intent = 'meta';
     else if (heuristic.isTask) intent = 'task_complex';
+    let directResponse: string | null = null;
+    if (intent === 'small_talk') {
+      directResponse = await this.writeSmallTalkReply(args);
+    }
     return {
       intent,
       confidence: 0.4,
       needsExplore: intent === 'task_complex' && heuristic.hasUnknownEntity,
       needsReport: intent === 'task_complex',
       focus: heuristic.focus,
-      directResponse: null,
+      directResponse,
       clarifyQuestion: null,
-      rationale: 'fallback (heuristic)',
+      rationale: directResponse ? 'fallback small_talk reply llm' : 'fallback (heuristic)',
     };
   }
 
@@ -371,7 +429,21 @@ export class IntentRouter {
   } {
     const lower = text.toLowerCase().trim();
     const isSmallTalk =
-      lower.length <= 6 && SMALL_TALK_HINTS.some((k) => lower.includes(k.toLowerCase()));
+      lower.length > 0 &&
+      lower.length <= 64 &&
+      !/[!！?？]{2,}/.test(lower) &&
+      SMALL_TALK_HINTS.some((k) => {
+        const key = k.toLowerCase();
+        return (
+          lower === key ||
+          lower.startsWith(`${key} `) ||
+          lower.startsWith(`${key}，`) ||
+          lower.startsWith(`${key},`) ||
+          lower.startsWith(`${key}!`) ||
+          lower.startsWith(`${key}！`) ||
+          (lower.length <= 12 && lower.includes(key))
+        );
+      });
     const isMeta = META_HINTS.some((k) => lower.includes(k.toLowerCase()));
     const isTask = TASK_HINTS.some((k) => lower.includes(k.toLowerCase()));
 

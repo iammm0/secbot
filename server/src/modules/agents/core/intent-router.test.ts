@@ -84,8 +84,13 @@ describe('IntentRouter context sync', () => {
     expect(decision.needsExplore).toBe(false);
   });
 
-  it('skips the classify LLM for obvious small talk', async () => {
-    const llm = { chat: vi.fn().mockResolvedValue(intentJson()), chatStream: vi.fn() };
+  it('uses a lightweight reply LLM for obvious small talk (no full classify)', async () => {
+    const llm = {
+      chat: vi
+        .fn()
+        .mockResolvedValue(JSON.stringify({ direct_response: '你好呀，有什么安全任务需要帮忙？' })),
+      chatStream: vi.fn(),
+    };
     const router = new IntentRouter(llm as never);
     const decision = await router.classify({
       userInput: '你好',
@@ -93,7 +98,11 @@ describe('IntentRouter context sync', () => {
     });
     expect(decision.intent).toBe('small_talk');
     expect(decision.needsExplore).toBe(false);
-    expect(llm.chat).not.toHaveBeenCalled();
+    expect(decision.directResponse).toContain('你好');
+    expect(llm.chat).toHaveBeenCalledTimes(1);
+    const messages = llm.chat.mock.calls[0][0] as ChatMessage[];
+    expect(messages[0].content).toContain('对话助手');
+    expect(messages[0].content).not.toContain('共 6 类');
   });
 });
 

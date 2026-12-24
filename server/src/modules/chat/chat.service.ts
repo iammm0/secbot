@@ -608,7 +608,7 @@ export class ChatService {
       const answer =
         intent.directResponse?.trim() ||
         (intent.intent === 'small_talk'
-          ? '收到～有需要执行的安全任务随时说。'
+          ? '你好！我是 Secbot，授权范围内的安全助手；有任务或问题直接说就行。'
           : '我是 Secbot，授权范围内的安全自动化工作台。可以直接问我能力/工具/当前会话，或甩一个已授权目标。');
       return { response: answer, agent: intent.intent };
     }
@@ -807,7 +807,7 @@ export class ChatService {
       const answer =
         intent.directResponse?.trim() ||
         (intent.intent === 'small_talk'
-          ? '收到～有需要执行的安全任务随时说。'
+          ? '你好！我是 Secbot，授权范围内的安全助手；有任务或问题直接说就行。'
           : '我是 Secbot，授权范围内的安全自动化工作台。可以直接问我能力/工具/当前会话，或甩一个已授权目标。');
       return { handled: true, result: finishWith(answer, intent.intent) };
     }
