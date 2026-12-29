@@ -10,7 +10,8 @@
 //! 发布模式下窗口 navigate 到 `http://localhost:<port>`（同源静态前端）。
 //! 开发模式下默认 navigate 到 Vite，`/api` 由 Vite 代理到后端。
 
-use std::net::TcpStream;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -46,6 +47,33 @@ pub fn backend_port() -> u16 {
         .unwrap_or(8000)
 }
 
+/// 为本地后端选择可用端口：
+/// - 若显式指定 `SECBOT_DESKTOP_PORT` 或处于远程模式，直接使用配置端口；
+/// - 否则优先尝试默认端口（8000）；若被其他进程占用则自动分配空闲本地端口。
+pub fn pick_backend_port() -> u16 {
+    let preferred = backend_port();
+    if use_remote() || std::env::var("SECBOT_DESKTOP_PORT").is_ok() {
+        return preferred;
+    }
+    if TcpListener::bind(("127.0.0.1", preferred)).is_ok() {
+        return preferred;
+    }
+    if probe_health(preferred) {
+        eprintln!(
+            "[secbot-desktop] 检测到已有 Secbot 后端运行在 :{preferred}，改用新端口避免冲突"
+        );
+    } else {
+        eprintln!("[secbot-desktop] 默认端口 :{preferred} 已被其他进程占用，自动分配空闲端口");
+    }
+    match TcpListener::bind(("127.0.0.1", 0)) {
+        Ok(listener) => listener
+            .local_addr()
+            .map(|addr| addr.port())
+            .unwrap_or(preferred),
+        Err(_) => preferred,
+    }
+}
+
 /// Vite 开发服务器端口。可用 `SECBOT_DESKTOP_VITE_PORT` 覆盖，默认 5173。
 pub fn vite_port() -> u16 {
     std::env::var("SECBOT_DESKTOP_VITE_PORT")
@@ -75,7 +103,7 @@ fn force_static_frontend() -> bool {
 /// - 可用 `SECBOT_DESKTOP_FRONTEND_URL` 强制指定；
 /// - debug：默认等 Vite 就绪后用 `http://127.0.0.1:<vite>`，否则回退后端；
 /// - release：始终用后端端口。
-pub fn resolve_frontend_url(backend_ready_timeout: Duration) -> Option<String> {
+pub fn resolve_frontend_url(port: u16, backend_ready_timeout: Duration) -> Option<String> {
     if let Ok(url) = std::env::var("SECBOT_DESKTOP_FRONTEND_URL") {
         let trimmed = url.trim();
         if !trimmed.is_empty() {
@@ -84,14 +112,13 @@ pub fn resolve_frontend_url(backend_ready_timeout: Duration) -> Option<String> {
         }
     }
 
-    let port = backend_port();
-    if !wait_for_port(port, backend_ready_timeout) {
+    if !wait_for_health(port, backend_ready_timeout) {
         return None;
     }
 
     #[cfg(debug_assertions)]
     {
-        if !force_static_frontend() {
+        if !force_static_frontend() && port == backend_port() {
             let vite = vite_port();
             // Vite 通常已由 `npm run dev` 提前拉起；给一点缓冲等待 HMR 端口。
             if wait_for_port(vite, Duration::from_secs(20)) {
@@ -100,12 +127,12 @@ pub fn resolve_frontend_url(backend_ready_timeout: Duration) -> Option<String> {
                 return Some(url);
             }
             eprintln!(
-                "[secbot-desktop][dev] 未检测到 Vite :{vite}，回退后端静态前端 http://localhost:{port}"
+                "[secbot-desktop][dev] 未检测到 Vite :{vite}，回退后端静态前端 http://127.0.0.1:{port}"
             );
         }
     }
 
-    Some(format!("http://localhost:{port}"))
+    Some(format!("http://127.0.0.1:{port}"))
 }
 
 /// 开发模式下的后端入口：相对本 crate 的 `../../server/dist/main.js`。
@@ -162,9 +189,7 @@ fn bundled_backend_dir(app: &AppHandle) -> PathBuf {
 /// 启动后端子进程：
 /// - debug 构建：系统 `node --watch` + 仓库路径；
 /// - release 构建：sidecar `secbot-node` + resources 内 `backend/server/dist/main.js`。
-pub fn spawn_backend(app: &AppHandle) -> Result<BackendProcess, String> {
-    let port = backend_port();
-
+pub fn spawn_backend(app: &AppHandle, port: u16) -> Result<BackendProcess, String> {
     if cfg!(debug_assertions) {
         let entry = dev_server_entry();
         let node = std::env::var("SECBOT_NODE_BIN").unwrap_or_else(|_| "node".into());
@@ -177,6 +202,7 @@ pub fn spawn_backend(app: &AppHandle) -> Result<BackendProcess, String> {
         let child = std::process::Command::new(node)
             .arg("--watch")
             .arg(&entry)
+            .env("HOST", "127.0.0.1")
             .env("PORT", port.to_string())
             .spawn()
             .map_err(|e| format!("启动系统 node 失败: {e}"))?;
@@ -220,6 +246,7 @@ pub fn spawn_backend(app: &AppHandle) -> Result<BackendProcess, String> {
             .sidecar("secbot-node")
             .map_err(|e| format!("解析 sidecar secbot-node 失败: {e}"))?
             .arg(entry.to_string_lossy().to_string())
+            .env("HOST", "127.0.0.1")
             .env("PORT", port.to_string())
             .current_dir(&backend_dir);
         if tools_dir.is_dir() {
@@ -263,7 +290,42 @@ pub fn spawn_backend(app: &AppHandle) -> Result<BackendProcess, String> {
     }
 }
 
-/// 轮询 TCP 端口直到可连接或超时，返回是否就绪。
+/// 探测 Secbot 后端 `/health` 是否返回 HTTP 200 且响应包含 `"status":"ok"`。
+pub fn probe_health(port: u16) -> bool {
+    let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(500)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
+    let req = format!(
+        "GET /health HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+    );
+    if stream.write_all(req.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buf = [0u8; 512];
+    let Ok(n) = stream.read(&mut buf) else {
+        return false;
+    };
+    let resp = String::from_utf8_lossy(&buf[..n]);
+    (resp.starts_with("HTTP/1.1 200") || resp.starts_with("HTTP/1.0 200"))
+        && resp.contains("\"ok\"")
+}
+
+/// 轮询 `/health` 直到 Secbot 后端完全就绪或超时。
+pub fn wait_for_health(port: u16, timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        if probe_health(port) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    false
+}
+
+/// 轮询 TCP 端口直到可连接或超时，返回是否就绪（用于 Vite HMR 探测）。
 pub fn wait_for_port(port: u16, timeout: Duration) -> bool {
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {

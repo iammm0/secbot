@@ -26,10 +26,11 @@ fn main() {
             }
 
             let handle = app.handle().clone();
+            let port = backend::pick_backend_port();
 
             // 非远程模式下拉起本地 secbot-server（dev: 系统 node；prod: sidecar）
             if !backend::use_remote() {
-                match backend::spawn_backend(&handle) {
+                match backend::spawn_backend(&handle, port) {
                     Ok(child) => {
                         let state = app.state::<BackendState>();
                         *state.0.lock().unwrap() = Some(child);
@@ -40,14 +41,13 @@ fn main() {
                 }
             } else {
                 eprintln!(
-                    "[secbot-desktop] 远程模式：跳过本地后端启动，连接 :{}",
-                    backend::backend_port()
+                    "[secbot-desktop] 远程模式：跳过本地后端启动，连接 :{port}"
                 );
             }
 
             // 后台线程等待后端（及可选 Vite）就绪，再导航到前端
             std::thread::spawn(move || {
-                match backend::resolve_frontend_url(Duration::from_secs(60)) {
+                match backend::resolve_frontend_url(port, Duration::from_secs(60)) {
                     Some(target) => {
                         if let Some(win) = handle.get_webview_window("main") {
                             match Url::parse(&target) {
