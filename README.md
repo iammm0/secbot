@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="assets/secbot-logo.png" alt="Secbot Logo" width="96" height="96" />
+
 # @opensec/secbot
 
 [![GitHub Release](https://img.shields.io/github/v/release/iammm0/secbot?include_prereleases&label=release)](https://github.com/iammm0/secbot/releases)
@@ -5,6 +9,10 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Secbot is an AI-powered TypeScript security automation workspace with a NestJS backend, an Ink terminal UI, and a Web / Desktop app.
+
+[English](README_EN.md) | [中文](README_CN.md)
+
+</div>
 
 > Security notice: this package is for authorized security testing, research, and education only. Do not run scans or exploitation tasks against targets without explicit permission.
 

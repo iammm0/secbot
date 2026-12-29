@@ -1,6 +1,8 @@
-# Secbot：AI 驱动的自动化安全测试平台
-
 <div align="center">
+
+<img src="assets/secbot-logo.png" alt="Secbot Logo" width="96" height="96" />
+
+# Secbot：AI 驱动的自动化安全测试平台
 
 **基于 NestJS + TypeScript 的智能化自动渗透测试系统，具备多智能体协作**
 

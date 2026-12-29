@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/secbot-logo.png" alt="Secbot Logo" width="96" height="96" />
+
 # Secbot
 
 **AI-Powered Automated Security Testing Platform**
