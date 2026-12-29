@@ -2,7 +2,7 @@
 
 <img src="assets/secbot-logo.png" alt="Secbot Logo" width="96" height="96" />
 
-# @opensec/secbot
+# Secbot
 
 [![GitHub Release](https://img.shields.io/github/v/release/iammm0/secbot?include_prereleases&label=release)](https://github.com/iammm0/secbot/releases)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D24-339933.svg)](https://nodejs.org/)
