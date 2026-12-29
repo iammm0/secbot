@@ -71,6 +71,7 @@ if (!SUPPORTED.has(label)) {
 function ensureBuilt() {
   const needed = [
     ['server/dist/main.js', 'npm run build'],
+    ['shared/dist/index.js', 'npm run build:shared'],
     ['terminal-ui/dist/cli.js', 'npm run build:terminal-ui'],
     ['web/dist/index.html', 'npm run build:web'],
     ['scripts/run-product.js', null],
@@ -104,6 +105,8 @@ function assemble(stageDir) {
     'scripts/run-product.js',
     'server/dist',
     'server/skills',
+    'shared/dist',
+    'shared/package.json',
     'terminal-ui/dist',
     'terminal-ui/package.json',
     'web/dist',
