@@ -82,13 +82,13 @@ export function PlanningBlock({ item }: Props) {
             return (
               <li
                 key={todo.id || `${index}-${todo.content}`}
-                className={`flex items-start gap-2.5 rounded-md px-1.5 py-1 ${todo.status === 'in_progress' ? 'bg-accent/5' : ''}`}
+                className={`flex items-start gap-2.5 rounded-lg px-2 py-1.5 ${todo.status === 'in_progress' ? 'bg-hover/70' : ''}`}
               >
-                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border font-mono text-[10px] leading-none ${tone.box} ${todo.status === 'in_progress' ? 'animate-pulse' : ''}`}>
+                <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none ${tone.box} ${todo.status === 'in_progress' ? 'animate-pulse' : ''}`}>
                   {tone.mark}
                 </span>
-                <span className={`min-w-0 flex-1 font-mono text-[13px] leading-5 ${tone.text}`}>{todo.content}</span>
-                <span className={`shrink-0 pt-0.5 font-mono text-[10px] ${tone.label}`}>{STATUS_LABEL[todo.status] ?? '待执行'}</span>
+                <span className={`min-w-0 flex-1 text-[13px] leading-5 ${tone.text}`}>{todo.content}</span>
+                <span className={`shrink-0 pt-0.5 text-[11px] font-medium ${tone.label}`}>{STATUS_LABEL[todo.status] ?? '待执行'}</span>
               </li>
             )
           })}

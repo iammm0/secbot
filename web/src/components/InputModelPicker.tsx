@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon } from '@/components/Icon'
 
 type Config = {
   llm_provider: string
@@ -16,8 +15,8 @@ async function api<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 function shortModel(name: string): string {
-  if (name.length <= 22) return name
-  return `${name.slice(0, 10)}…${name.slice(-8)}`
+  if (name.length <= 24) return name
+  return `${name.slice(0, 12)}…${name.slice(-9)}`
 }
 
 export function InputModelPicker({ disabled = false }: { disabled?: boolean }) {
@@ -96,35 +95,45 @@ export function InputModelPicker({ disabled = false }: { disabled?: boolean }) {
         type="button"
         disabled={disabled || saving}
         onClick={() => setOpen(value => !value)}
-        className={`inline-flex max-w-[11rem] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] transition-all ${
+        className={`inline-flex h-8 max-w-[13rem] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-all ${
           open
-            ? 'border-primary/50 bg-primary/15 text-primary'
-            : 'border-border bg-hover/80 text-text-dim hover:border-primary/30 hover:text-text'
+            ? 'border-text/30 bg-hover text-text ring-2 ring-text/10'
+            : 'border-transparent bg-transparent text-text-dim hover:border-border hover:bg-hover hover:text-text'
         } disabled:opacity-50`}
         title={model || '切换模型'}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Icon name="cpu" size={12} className="shrink-0 opacity-80" />
         <span className="truncate">{label}</span>
-        <Icon
-          name="arrow-down-01"
-          size={10}
-          className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 opacity-65 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+        >
+          <path
+            d="M4.25 6.25L8 10L11.75 6.25"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </button>
 
       {open ? (
-        <div className="absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-xl border border-border bg-popover shadow-xl animate-fade-in-up">
-          <div className="border-b border-border px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-text-dim">
-            当前后端 · {provider || '—'}
+        <div className="absolute right-0 bottom-full z-50 mb-2 w-64 overflow-hidden rounded-2xl border border-border bg-popover shadow-xl animate-fade-in-up">
+          <div className="border-b border-border px-3.5 py-2 text-[11px] font-medium text-text-dim">
+            模型 · {provider || '—'}
           </div>
-          <div className="max-h-56 overflow-y-auto py-1" role="listbox">
+          <div className="max-h-60 overflow-y-auto p-1.5" role="listbox">
             {loading ? (
-              <div className="px-3 py-3 font-mono text-xs text-text-dim">探测模型中…</div>
+              <div className="px-3 py-3 text-xs text-text-dim">探测模型中…</div>
             ) : models.length === 0 ? (
-              <div className="px-3 py-3 font-mono text-xs text-text-dim">
-                暂无模型。请先在设置里配置并探测。
+              <div className="px-3 py-3 text-xs text-text-dim">
+                暂无模型，请先在设置中配置。
               </div>
             ) : (
               models.map(item => {
@@ -137,21 +146,31 @@ export function InputModelPicker({ disabled = false }: { disabled?: boolean }) {
                     aria-selected={active}
                     disabled={saving}
                     onClick={() => void selectModel(item)}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-xs transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition-colors ${
                       active
-                        ? 'bg-primary/15 text-primary'
-                        : 'text-text-dim hover:bg-hover hover:text-text'
+                        ? 'bg-hover font-medium text-text'
+                        : 'text-text-dim hover:bg-hover/70 hover:text-text'
                     }`}
                   >
-                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-primary' : 'bg-border'}`} />
                     <span className="min-w-0 truncate">{item}</span>
+                    {active ? (
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 text-primary">
+                        <path
+                          d="M3.5 8.5L6.5 11.5L12.5 5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : null}
                   </button>
                 )
               })
             )}
           </div>
           {error ? (
-            <div className="border-t border-border px-3 py-2 font-mono text-[10px] text-warning">{error}</div>
+            <div className="border-t border-border px-3.5 py-2 text-[11px] text-warning">{error}</div>
           ) : null}
         </div>
       ) : null}

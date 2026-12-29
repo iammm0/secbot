@@ -1,10 +1,65 @@
-import { Children, createContext, isValidElement, useContext, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, useContext, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
+import bash from 'highlight.js/lib/languages/bash'
+import c from 'highlight.js/lib/languages/c'
+import cpp from 'highlight.js/lib/languages/cpp'
+import diff from 'highlight.js/lib/languages/diff'
+import dockerfile from 'highlight.js/lib/languages/dockerfile'
+import go from 'highlight.js/lib/languages/go'
+import http from 'highlight.js/lib/languages/http'
+import ini from 'highlight.js/lib/languages/ini'
+import java from 'highlight.js/lib/languages/java'
+import javascript from 'highlight.js/lib/languages/javascript'
+import json from 'highlight.js/lib/languages/json'
+import nginx from 'highlight.js/lib/languages/nginx'
+import php from 'highlight.js/lib/languages/php'
+import plaintext from 'highlight.js/lib/languages/plaintext'
+import powershell from 'highlight.js/lib/languages/powershell'
+import python from 'highlight.js/lib/languages/python'
+import rust from 'highlight.js/lib/languages/rust'
+import shell from 'highlight.js/lib/languages/shell'
+import sql from 'highlight.js/lib/languages/sql'
+import typescript from 'highlight.js/lib/languages/typescript'
+import xml from 'highlight.js/lib/languages/xml'
+import yaml from 'highlight.js/lib/languages/yaml'
 import 'highlight.js/styles/github-dark.css'
 import { addToChat } from '@/lib/chatQuote'
 import { makeExternalOpen } from '@/lib/openExternal'
+
+const HIGHLIGHT_LANGUAGES = {
+  bash,
+  sh: bash,
+  c,
+  cpp,
+  diff,
+  dockerfile,
+  go,
+  http,
+  ini,
+  java,
+  javascript,
+  js: javascript,
+  json,
+  nginx,
+  php,
+  plaintext,
+  text: plaintext,
+  powershell,
+  ps1: powershell,
+  python,
+  py: python,
+  rust,
+  shell,
+  sql,
+  typescript,
+  ts: typescript,
+  xml,
+  html: xml,
+  yaml,
+  yml: yaml,
+}
 
 interface Props {
   children: string
@@ -70,9 +125,7 @@ function Pre({
   node: _node,
   ...props
 }: ComponentProps<'pre'> & { node?: unknown }) {
-  const [selected, setSelected] = useState(false)
-  const selectedRef = useRef(false)
-  selectedRef.current = selected
+  const [copied, setCopied] = useState(false)
   let language: string | undefined
   Children.forEach(children, (child) => {
     if (isValidElement<{ className?: string }>(child)) {
@@ -81,36 +134,38 @@ function Pre({
   })
   const code = nodeText(children).replace(/\n$/, '')
 
-  const toggle = (event: MouseEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('button')) return
-    const selection = window.getSelection()?.toString() ?? ''
-    if (selection.trim()) return
-    setSelected(!selectedRef.current)
+  const handleCopy = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    void navigator.clipboard?.writeText(code).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    })
   }
 
   return (
-    <div
-      className={`md-code${selected ? ' md-code-selected' : ''}`}
-      onClick={toggle}
-    >
-      {language || selected ? (
-        <div className="md-code-lang">
-          <span>{language}</span>
-          {selected ? (
-            <button
-              type="button"
-              className="md-code-add"
-              onClick={(event) => {
-                event.stopPropagation()
-                addToChat({ language, code })
-                setSelected(false)
-              }}
-            >
-              Add to chat
-            </button>
-          ) : null}
+    <div className="md-code">
+      <div className="md-code-lang">
+        <span>{language || 'text'}</span>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            className="md-code-action"
+            onClick={(event) => {
+              event.stopPropagation()
+              addToChat({ language, code })
+            }}
+          >
+            引用
+          </button>
+          <button
+            type="button"
+            className="md-code-action"
+            onClick={handleCopy}
+          >
+            {copied ? '已复制' : '复制'}
+          </button>
         </div>
-      ) : null}
+      </div>
       <pre className="md-pre" {...props}>
         <InPreContext.Provider value={true}>{children}</InPreContext.Provider>
       </pre>
@@ -132,7 +187,7 @@ export function MarkdownBody({ children, className }: Props) {
     <div className={`md-body ${className ?? ''}`.trim()}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
+        rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true, languages: HIGHLIGHT_LANGUAGES }]]}
         components={{
           h1: heading('h1'),
           h2: heading('h2'),

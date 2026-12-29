@@ -14,8 +14,8 @@
   --color-error: #e06a6a;
   --color-text: #eceae6;
   --color-text-dim: #8d8a84;
-  --font-mono: "JetBrains Mono", monospace;
-  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 :root {
@@ -155,6 +155,28 @@ body {
   border-radius: 0.75rem;
 }
 
+.gpt-composer {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 26px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+}
+
+.gpt-composer:focus-within {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="light"] .gpt-composer {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.1);
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .gpt-composer:focus-within {
+  border-color: rgba(24, 24, 27, 0.18);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
@@ -183,8 +205,8 @@ body {
 .md-body {
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  line-height: 1.7;
+  font-size: 0.96875rem;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 
@@ -289,14 +311,16 @@ body {
 }
 
 .md-quote {
-  margin: 0.85rem 0;
-  padding: 0.15rem 0 0.15rem 0.9rem;
-  border-left: 2px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  margin: 0.9rem 0;
+  padding: 0.35rem 0.95rem;
+  border-left: 3px solid var(--color-border);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--color-hover);
   color: var(--color-text-dim);
 }
 
 .md-hr {
-  margin: 1.2rem 0;
+  margin: 1.25rem 0;
   border: 0;
   border-top: 1px solid var(--color-border);
 }
@@ -305,18 +329,19 @@ body {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 0.8rem 0;
-  border-radius: 0.5rem;
+  margin: 0.85rem 0;
+  border-radius: 0.75rem;
   border: 1px solid var(--color-border);
 }
 
 .md-inline-code {
   font-family: var(--font-mono);
-  font-size: 0.84em;
-  color: var(--color-secondary);
+  font-size: 0.85em;
+  color: var(--color-text);
   background: var(--color-hover);
-  padding: 0.1em 0.35em;
-  border-radius: 0.3rem;
+  border: 1px solid var(--color-border);
+  padding: 0.1em 0.4em;
+  border-radius: 0.375rem;
 }
 
 .md-code-lang {
@@ -324,54 +349,50 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  min-height: 1.7rem;
-  padding: 0.35rem 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  min-height: 2rem;
+  padding: 0.35rem 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--color-text-dim);
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-card);
+  background: var(--color-hover);
 }
 
 .md-code {
-  margin: 0.85rem 0;
+  margin: 0.9rem 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 0.7rem;
+  border-radius: 0.875rem;
   background: var(--color-bg-card);
-  cursor: pointer;
 }
 
-.md-code-selected {
-  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 28%, transparent);
-}
-
-.md-code-add {
+.md-code-action {
   border: 0;
-  padding: 0;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.375rem;
   background: transparent;
-  color: var(--color-primary);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0;
-  text-transform: none;
+  color: var(--color-text-dim);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.md-code-add:hover {
-  text-decoration: underline;
+.md-code-action:hover {
+  color: var(--color-text);
+  background: var(--color-hover);
 }
 
 .md-pre {
   margin: 0;
-  padding: 0.85rem 0.95rem;
+  padding: 0.9rem 1rem;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.55;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  cursor: text;
 }
 
 .md-pre code,
@@ -382,33 +403,32 @@ body {
 }
 
 .md-table-wrap {
-  margin: 0.9rem 0;
+  margin: 0.95rem 0;
   overflow-x: auto;
   border: 1px solid var(--color-border);
-  border-radius: 0.7rem;
+  border-radius: 0.875rem;
+  background: var(--color-bg-card);
 }
 
 .md-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .md-th,
 .md-td {
-  padding: 0.5rem 0.75rem;
+  padding: 0.6rem 0.85rem;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--color-border);
 }
 
 .md-th {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text);
   background: var(--color-hover);
 }
 
@@ -532,36 +552,4 @@ body {
 [data-theme="light"] .md-body .hljs-function .hljs-title,
 [data-theme="light"] .md-body .hljs-title.function_ {
   color: #be185d;
-}
-
-.boot-grid {
-  background-image:
-    linear-gradient(rgba(61, 190, 140, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(61, 190, 140, 0.04) 1px, transparent 1px);
-  background-size: 44px 44px;
-}
-
-.boot-glow {
-  background: radial-gradient(ellipse at center, rgba(61, 190, 140, 0.08), transparent 55%);
-}
-
-.boot-title {
-  text-shadow: none;
-}
-
-.boot-scan {
-  background: linear-gradient(90deg, transparent, rgba(61, 190, 140, 0.55), transparent);
-  animation: boot-scan 2.4s linear infinite;
-}
-
-@keyframes boot-scan {
-  0% { top: 8%; opacity: 0; }
-  12% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { top: 92%; opacity: 0; }
-}
-
-@keyframes boot-flicker {
-  0%, 19%, 21%, 23%, 80%, 100% { opacity: 1; }
-  20%, 22% { opacity: 0.7; }
 }

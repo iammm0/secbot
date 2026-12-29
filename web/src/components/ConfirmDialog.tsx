@@ -19,14 +19,19 @@ export function ConfirmDialog({
 }: Props) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <button type="button" className="absolute inset-0 z-0 bg-overlay" aria-label={cancelLabel} onClick={onCancel} />
-      <div className="relative z-10 w-full max-w-sm rounded-xl border border-border bg-popover p-5 shadow-xl">
-        <h2 className="font-mono text-sm font-semibold text-primary">{title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-text">{message}</p>
-        <div className="mt-4 flex justify-end gap-2">
+      <button
+        type="button"
+        className="absolute inset-0 z-0 bg-overlay backdrop-blur-[2px]"
+        aria-label={cancelLabel}
+        onClick={onCancel}
+      />
+      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-popover p-5 shadow-2xl">
+        <h2 className="text-[15px] font-semibold text-text">{title}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-text-dim">{message}</p>
+        <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
-            className="rounded px-3 py-1.5 text-xs text-text-dim hover:bg-hover"
+            className="rounded-full border border-border px-4 py-1.5 text-xs font-medium text-text-dim transition-colors hover:bg-hover hover:text-text"
             onClick={onCancel}
             disabled={busy}
           >
@@ -34,11 +39,11 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            className="rounded border border-primary/40 bg-primary/15 px-3 py-1.5 font-mono text-xs text-primary disabled:opacity-50"
+            className="rounded-full bg-text px-4 py-1.5 text-xs font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-50"
             onClick={onConfirm}
             disabled={busy}
           >
-            {busy ? '切换中…' : confirmLabel}
+            {busy ? '处理中…' : confirmLabel}
           </button>
         </div>
       </div>

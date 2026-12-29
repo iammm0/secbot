@@ -40,26 +40,30 @@ function ConfirmCard({
   }, [request.params])
 
   return (
-    <div className="trace-enter mb-2 overflow-hidden rounded-xl border border-warning/40 bg-bg-card shadow-lg ring-1 ring-warning/20">
-      <div className="border-b border-warning/20 px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-warning">
-        敏感操作批准 · Hack 模式
+    <div className="trace-enter mb-3 overflow-hidden rounded-2xl border border-border bg-bg-card shadow-lg">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-xs font-medium text-text">
+        <span className="h-2 w-2 rounded-full bg-warning" />
+        <span>敏感操作确认</span>
       </div>
-      <div className="space-y-2 px-3 py-3">
-        <div className="font-mono text-sm text-text">
-          请求执行 <span className="text-warning">{request.tool}</span>
+      <div className="space-y-3 px-4 py-3.5">
+        <div className="text-sm text-text">
+          请求执行{' '}
+          <code className="rounded-md bg-hover px-1.5 py-0.5 font-mono text-xs text-warning">
+            {request.tool}
+          </code>
         </div>
         {request.risk_summary ? (
-          <p className="text-xs text-text-dim">{request.risk_summary}</p>
+          <p className="text-xs leading-relaxed text-text-dim">{request.risk_summary}</p>
         ) : null}
-        <pre className="max-h-28 overflow-auto rounded-lg border border-border bg-bg/60 p-2 font-mono text-[10px] text-text-dim">
+        <pre className="max-h-28 overflow-auto rounded-xl border border-border bg-bg/60 p-3 font-mono text-[11px] leading-relaxed text-text-dim">
           {paramsPreview}
         </pre>
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <button
             type="button"
             disabled={busy}
             onClick={() => onRespond('allow')}
-            className="rounded-lg bg-primary px-3 py-1.5 font-mono text-xs text-bg hover:brightness-110 disabled:opacity-50"
+            className="rounded-full bg-text px-3.5 py-1.5 text-xs font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-50"
           >
             批准一次
           </button>
@@ -67,7 +71,7 @@ function ConfirmCard({
             type="button"
             disabled={busy}
             onClick={() => onRespond('always_allow')}
-            className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-xs text-primary hover:bg-primary/20 disabled:opacity-50"
+            className="rounded-full border border-border bg-hover/60 px-3.5 py-1.5 text-xs font-medium text-text transition-colors hover:bg-hover disabled:opacity-50"
           >
             本会话始终允许
           </button>
@@ -75,7 +79,7 @@ function ConfirmCard({
             type="button"
             disabled={busy}
             onClick={() => onRespond('deny')}
-            className="rounded-lg border border-border px-3 py-1.5 font-mono text-xs text-text-dim hover:bg-hover hover:text-text disabled:opacity-50"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-text-dim transition-colors hover:bg-hover hover:text-text disabled:opacity-50"
           >
             拒绝
           </button>
@@ -113,12 +117,13 @@ function DecisionCard({
     : selected.length > 0 || (request.allow_free_text && text.trim().length > 0)
 
   return (
-    <div className="trace-enter mb-2 overflow-hidden rounded-xl border border-primary/35 bg-bg-card shadow-lg ring-1 ring-primary/20">
-      <div className="border-b border-primary/20 px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-primary">
-        需要你的决策
+    <div className="trace-enter mb-3 overflow-hidden rounded-2xl border border-border bg-bg-card shadow-lg">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-xs font-medium text-text">
+        <span className="h-2 w-2 rounded-full bg-primary" />
+        <span>需要你的确认</span>
       </div>
-      <div className="space-y-3 px-3 py-3">
-        <p className="text-sm text-text">{request.prompt}</p>
+      <div className="space-y-3 px-4 py-3.5">
+        <p className="text-sm leading-relaxed text-text">{request.prompt}</p>
         {!textOnly && request.options.length > 0 ? (
           <div className="space-y-1.5">
             {request.options.map((opt) => {
@@ -129,16 +134,16 @@ function DecisionCard({
                   type="button"
                   disabled={busy}
                   onClick={() => toggle(opt.id)}
-                  className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left font-mono text-xs transition-colors ${
+                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
                     active
-                      ? 'border-primary/50 bg-primary/15 text-primary'
-                      : 'border-border text-text-dim hover:border-primary/30 hover:text-text'
+                      ? 'border-text/30 bg-hover font-medium text-text'
+                      : 'border-border text-text-dim hover:bg-hover/60 hover:text-text'
                   }`}
                 >
                   <span
                     className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center border ${
-                      multi ? 'rounded-sm' : 'rounded-full'
-                    } ${active ? 'border-primary bg-primary' : 'border-border'}`}
+                      multi ? 'rounded' : 'rounded-full'
+                    } ${active ? 'border-text bg-text' : 'border-border'}`}
                   />
                   <span className="min-w-0 flex-1">{opt.label}</span>
                 </button>
@@ -153,14 +158,14 @@ function DecisionCard({
             disabled={busy}
             rows={2}
             placeholder={textOnly ? '请描述你的决定…' : '可选：补充说明…'}
-            className="w-full resize-none rounded-lg border border-border bg-bg/60 px-3 py-2 font-mono text-xs text-text outline-none placeholder:text-text-dim focus:border-primary/40"
+            className="w-full resize-none rounded-xl border border-border bg-bg/60 px-3.5 py-2 text-xs text-text outline-none placeholder:text-text-dim focus:border-text/30"
           />
         )}
         <button
           type="button"
           disabled={busy || !canSubmit}
           onClick={() => onRespond({ selected, text: text.trim() })}
-          className="rounded-lg bg-primary px-3 py-1.5 font-mono text-xs text-bg hover:brightness-110 disabled:opacity-50"
+          className="rounded-full bg-text px-4 py-1.5 text-xs font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-40"
         >
           确认并继续
         </button>

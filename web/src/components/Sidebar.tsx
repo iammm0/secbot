@@ -74,15 +74,17 @@ export function Sidebar() {
         }`}
       >
         <div className="flex h-full w-64 min-w-64 flex-col">
-          <button
-            type="button"
-            onClick={newChat}
-            className="mx-2 mt-3 flex items-center justify-center gap-1 rounded border border-primary/30 px-2 py-1.5 font-mono text-xs text-primary transition-colors duration-200 hover:bg-primary/10"
-          >
-            <Icon name="add" className="shrink-0" />
-            新建对话
-          </button>
-          <div className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-1 pb-2">
+          <div className="px-2.5 pt-3 pb-1.5">
+            <button
+              type="button"
+              onClick={newChat}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-text transition-colors duration-150 hover:bg-hover"
+            >
+              <Icon name="add" size={15} className="shrink-0 text-text-dim" />
+              <span>新建对话</span>
+            </button>
+          </div>
+          <div className="mt-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-2 pb-3">
             {sessions.map((session) => (
               <SessionRow
                 key={session.id}
@@ -169,11 +171,11 @@ function SessionRow({
         const draggedId = event.dataTransfer.getData('text/plain')
         if (draggedId) onReorder(draggedId, session.id)
       }}
-      className={`group flex cursor-pointer items-center rounded px-2 py-1.5 font-mono text-xs transition-colors duration-200 gap-1 ${
+      className={`group flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-2 text-[13px] transition-colors duration-150 ${
         active
-          ? 'bg-primary/10 text-primary'
-          : 'text-text-dim hover:bg-hover hover:text-text'
-      } ${dragging ? 'opacity-40' : ''} ${dragOver ? 'ring-1 ring-primary/40' : ''}`}
+          ? 'bg-hover font-medium text-text'
+          : 'text-text-dim hover:bg-hover/70 hover:text-text'
+      } ${dragging ? 'opacity-40' : ''} ${dragOver ? 'ring-1 ring-text/20' : ''}`}
       onClick={() => {
         if (!editing) onSelect(session.id)
       }}
@@ -207,7 +209,7 @@ function SessionRow({
               setEditing(false)
             }
           }}
-          className="min-w-0 flex-1 rounded border border-primary/40 bg-bg px-1.5 py-0.5 text-xs text-text outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-bg-card px-2 py-0.5 text-[13px] text-text outline-none focus:border-text/30"
         />
       ) : (
         <span className="min-w-0 flex-1 truncate" title="双击重命名">

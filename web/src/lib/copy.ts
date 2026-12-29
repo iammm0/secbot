@@ -1,5 +1,5 @@
 export const DEFAULT_SESSION_LABEL = '新建对话'
-export const MESSAGE_PLACEHOLDER = '给 SecBot 发消息，输入 / 唤起命令'
+export const MESSAGE_PLACEHOLDER = '给 SecBot 发消息'
 export const THINKING_PLACEHOLDER = '思考中…'
 export const PAUSED_PLACEHOLDER = '补充说明并继续原任务'
 export const PAUSE_BUTTON = '暂停'
