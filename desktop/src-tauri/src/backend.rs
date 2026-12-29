@@ -75,6 +75,7 @@ pub fn pick_backend_port() -> u16 {
 }
 
 /// Vite 开发服务器端口。可用 `SECBOT_DESKTOP_VITE_PORT` 覆盖，默认 5173。
+#[cfg(debug_assertions)]
 pub fn vite_port() -> u16 {
     std::env::var("SECBOT_DESKTOP_VITE_PORT")
         .ok()
@@ -91,6 +92,7 @@ pub fn use_remote() -> bool {
 }
 
 /// 开发模式下是否强制使用后端静态 `web/dist`（关闭 Vite HMR）。
+#[cfg(debug_assertions)]
 fn force_static_frontend() -> bool {
     matches!(
         std::env::var("SECBOT_DESKTOP_STATIC").ok().as_deref(),
@@ -326,6 +328,7 @@ pub fn wait_for_health(port: u16, timeout: Duration) -> bool {
 }
 
 /// 轮询 TCP 端口直到可连接或超时，返回是否就绪（用于 Vite HMR 探测）。
+#[cfg(debug_assertions)]
 pub fn wait_for_port(port: u16, timeout: Duration) -> bool {
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {

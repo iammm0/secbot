@@ -18,5 +18,5 @@
     }
   },
   "include": ["src", "../shared/src"],
-  "exclude": ["../shared/src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "../shared/src/**/*.test.ts"]
 }
