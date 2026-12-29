@@ -8,6 +8,7 @@ yarn-error.log*
 # TypeScript / frontend 构建产物（发包时由 prepack / CI 生成）
 server/dist/
 terminal-ui/dist/
+shared/dist/
 web/dist/
 /dist/
 desktop/dist/
