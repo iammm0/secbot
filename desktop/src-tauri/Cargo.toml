@@ -1,6 +1,6 @@
 [package]
 name = "secbot-desktop"
-version = "0.0.13"
+version = "0.0.14"
 description = "Secbot 桌面端（Tauri v2）"
 authors = ["Secbot"]
 edition = "2021"
