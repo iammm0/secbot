@@ -3,10 +3,14 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@shared': path.resolve(__dirname, 'shared/src'),
-      '@': path.resolve(__dirname, 'web/src'),
-    },
+    alias: [
+      {
+        find: /^(?:\.\.\/)+shared\/dist\/index\.js$/,
+        replacement: path.resolve(__dirname, 'shared/src/index.ts'),
+      },
+      { find: '@shared', replacement: path.resolve(__dirname, 'shared/src') },
+      { find: '@', replacement: path.resolve(__dirname, 'web/src') },
+    ],
   },
   test: {
     root: '.',

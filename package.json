@@ -42,6 +42,7 @@
     "lint:fix": "eslint server/src/ -f unix --fix",
     "format": "prettier --write \"server/src/**/*.ts\"",
     "format:check": "prettier --check \"server/src/**/*.ts\"",
+    "pretest": "npm run build:shared",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
