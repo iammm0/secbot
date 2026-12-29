@@ -1,0 +1,8 @@
+{
+  "name": "@secbot/shared",
+  "version": "0.0.12",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts"
+}

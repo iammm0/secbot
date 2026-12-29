@@ -1,5 +1,1 @@
-export const TRANSIENT_TOOLS = new Set<string>([
-  'system_info',
-  'network_analyze',
-  'report_generator',
-])
+export { TRANSIENT_TOOLS, EXPLORING_TOOLS, TERMINAL_TOOLS } from '@shared/streamConstants'

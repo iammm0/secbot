@@ -17,6 +17,8 @@
     "server/skills",
     "terminal-ui/dist",
     "terminal-ui/package.json",
+    "shared/dist",
+    "shared/package.json",
     "scripts/run-product.js",
     "web/dist",
     "README.md",
@@ -26,7 +28,7 @@
     "SECURITY_WARNING.md"
   ],
   "scripts": {
-    "clean": "node -e \"require('node:fs').rmSync('server/dist',{recursive:true,force:true})\"",
+    "clean": "node -e \"const fs=require('node:fs');fs.rmSync('server/dist',{recursive:true,force:true});fs.rmSync('server/tsconfig.tsbuildinfo',{force:true})\"",
     "build": "tsc -p server/tsconfig.json",
     "dev": "tsc -p server/tsconfig.json && node server/dist/main.js",
     "dev:watch": "tsc -p server/tsconfig.json --watch & sleep 3 && node --watch server/dist/main.js",
@@ -46,7 +48,8 @@
     "bench": "node scripts/bench/run.mjs",
     "bench:standard": "node scripts/bench/run.mjs --tasks scripts/bench/tasks.standard.json --out scripts/bench/report.standard.json",
     "prepack": "npm run build && npm run build:terminal-ui && npm run install:web && npm run build:web",
-    "build:terminal-ui": "tsc -p terminal-ui/tsconfig.json",
+    "build:shared": "tsc -p shared/tsconfig.json",
+    "build:terminal-ui": "npm run build:shared && tsc -p terminal-ui/tsconfig.json",
     "build:web": "npm --prefix web run build",
     "install:web": "npm --prefix web ci",
     "pack:npm": "npm pack",

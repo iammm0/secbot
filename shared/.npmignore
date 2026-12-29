@@ -1,0 +1,2 @@
+# Keep compiled shared modules in the root npm package despite .gitignore's dist/ rule.
+node_modules/
