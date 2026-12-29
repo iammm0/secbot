@@ -15,7 +15,7 @@ function useDesktopChrome() {
 
 export function TitleBar() {
   const chrome = useDesktopChrome()
-  const { leftOpen, rightOpen } = useSidebarStore()
+  const { leftOpen } = useSidebarStore()
   const isChat = useRouterState({
     select: (state) => state.location.pathname === '/' || state.location.pathname.startsWith('/session/'),
   })
@@ -66,30 +66,15 @@ export function TitleBar() {
           {pill}
         </span>
       ) : null}
-      {isChat && !isHome ? (
-        <button
-          type="button"
-          onClick={() => useSidebarStore.setRightOpen(!rightOpen)}
-          aria-label={rightOpen ? '收起右侧栏' : '展开右侧栏'}
-          aria-expanded={rightOpen}
-          aria-controls="node-sidebar"
-          title="节点 / 拓扑 / 终端"
-          className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
-        >
-          <Icon name="hierarchy" size={16} />
-        </button>
-      ) : null}
-      {!isHome ? (
-        <button
-          type="button"
-          onClick={() => emitOpenSettings('model')}
-          aria-label="设置"
-          title="设置"
-          className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
-        >
-          <Icon name="setting-2" size={16} />
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={() => emitOpenSettings('model')}
+        aria-label="设置"
+        title="设置"
+        className="shrink-0 rounded p-1.5 text-text-dim hover:bg-hover hover:text-text"
+      >
+        <Icon name="setting-2" size={16} />
+      </button>
       {chrome.controls ? <WindowControls /> : null}
     </header>
   )

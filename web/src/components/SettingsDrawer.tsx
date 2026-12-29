@@ -34,11 +34,8 @@ export function SettingsDrawer() {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end">
-      <button type="button" aria-label="关闭设置" className="absolute inset-0 bg-overlay" onClick={() => setOpen(false)} />
-      <div className="trace-enter relative flex h-full w-[min(920px,100%)] border-l border-border bg-bg shadow-2xl">
-        <SettingsPanel tab={tab} onTabChange={setTab} onClose={() => setOpen(false)} />
-      </div>
+    <div className="trace-enter fixed inset-x-0 top-11 bottom-0 z-[80] flex border-t border-border bg-bg">
+      <SettingsPanel tab={tab} onTabChange={setTab} onClose={() => setOpen(false)} />
     </div>
   )
 }

@@ -37,25 +37,29 @@ const TAB_META: Array<{ id: SettingsTabId; label: string; icon: string }> = [
 export function SettingsPanel({ tab, onTabChange, onClose }: Props) {
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      <nav className="flex w-44 shrink-0 flex-col gap-1 border-r border-border p-3">
-        <div className="mb-3 flex items-center justify-between px-2">
-          <div className="font-mono text-sm font-semibold text-primary">设置</div>
-          <button type="button" onClick={onClose} className="text-text-dim hover:text-text" aria-label="返回">
-            <Icon name="arrow-left" size={16} className="pointer-events-none" />
-          </button>
-        </div>
+      <nav className="flex w-56 shrink-0 flex-col gap-0.5 border-r border-border p-3.5">
+        <button
+          type="button"
+          onClick={onClose}
+          className="mb-3 flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-text-dim transition-colors hover:bg-hover hover:text-text"
+          aria-label="返回"
+        >
+          <Icon name="arrow-left" size={15} className="pointer-events-none" />
+          <span>返回</span>
+        </button>
+        <div className="mb-1.5 px-2.5 text-xs font-medium text-text-dim">设置</div>
         {TAB_META.map(item => (
           <button
             key={item.id}
             type="button"
             onClick={() => onTabChange(item.id)}
-            className={`flex items-center gap-2 rounded px-2 py-1.5 text-left font-mono text-xs transition-all ${
+            className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors ${
               tab === item.id
-                ? 'bg-primary/15 text-primary'
-                : 'text-text-dim hover:bg-hover hover:text-text'
+                ? 'bg-hover font-medium text-text'
+                : 'text-text-dim hover:bg-hover/70 hover:text-text'
             }`}
           >
-            <Icon name={item.icon} size={14} className="pointer-events-none" />
+            <Icon name={item.icon} size={15} className="pointer-events-none opacity-80" />
             {item.label}
           </button>
         ))}
