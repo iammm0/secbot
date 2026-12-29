@@ -16,6 +16,13 @@ async function bootstrap() {
     logger: ['log', 'error', 'warn', 'debug', 'verbose'],
   });
 
+  app.use((_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -31,8 +38,9 @@ async function bootstrap() {
   app.useGlobalInterceptors(new TransformInterceptor());
 
   const port = process.env.PORT ? Number(process.env.PORT) : 8000;
-  await app.listen(port);
-  console.log(`Secbot backend listening on http://localhost:${port}`);
+  const host = process.env.HOST?.trim() || '127.0.0.1';
+  await app.listen(port, host);
+  console.log(`Secbot backend listening on http://${host}:${port}`);
 }
 
 bootstrap().catch((error) => {
