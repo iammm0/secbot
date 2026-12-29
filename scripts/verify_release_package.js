@@ -249,6 +249,17 @@ async function main() {
       await fsp.readFile(installedPkgPath, 'utf8'),
       'Failed to parse installed package.json',
     );
+    for (const requiredFile of [
+      'server/dist/main.js',
+      'terminal-ui/dist/cli.js',
+      'web/dist/index.html',
+      'scripts/run-product.js',
+    ]) {
+      if (!fs.existsSync(path.join(path.dirname(installedPkgPath), requiredFile))) {
+        throw new Error(`Installed package is missing required file: ${requiredFile}`);
+      }
+    }
+    log('Packaged server, TUI, web and launcher files verified');
     const binMap = installedPkg?.bin ?? {};
     const binRelative = binMap['secbot-server'] || binMap.secbot;
     if (!binRelative || typeof binRelative !== 'string') {
